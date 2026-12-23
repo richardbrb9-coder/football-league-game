@@ -6,7 +6,7 @@ const out = process.argv[2] ?? '/tmp/shots';
 const server = await preview({ preview: { port: 4181 } });
 const browser = await chromium.launch({ channel: 'chrome' });
 const problems = [];
-async function visit(name, viewport) {
+async function start(name, viewport) {
   const page = await (await browser.newContext({ viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage();
   const look = async (screen) => {
     await page.waitForTimeout(350);
@@ -30,6 +30,26 @@ async function visit(name, viewport) {
     problems.push(...cut.map((c) => `${name} ${screen}: ${c}`));
   };
   const tab = (t) => page.getByRole('navigation').getByRole('button', { name: t }).tap();
+  return { page, look, tab };
+}
+/** Every league's teams, fixtures and tables on the narrowest phone, where long club names are tightest. */
+async function leagues() {
+  const { page, look, tab } = await start('leagues', { width: 360, height: 640 });
+  await page.goto('http://localhost:4181/');
+  for (const [league, team] of [['La Liga', 'Barcelona'], ['Serie A', 'Roma'], ['Bundesliga', 'Leverkusen'], ['Ligue 1', 'Marseille'], ['Eredivisie', 'PSV']]) {
+    await page.getByRole('button', { name: league }).tap(); await look(`${league}-pick`);
+    await page.getByRole('button', { name: team }).tap(); await look(`${league}-scores`);
+    // Show the first European night.
+    await page.evaluate(() => { [...document.querySelectorAll('.no-bar button')].find((b) => b.textContent.includes('EUR')).click(); }); await look(`${league}-europe`);
+    await tab('Table'); await look(`${league}-table`);
+    await page.getByRole('button', { name: 'Champions League' }).tap(); await look(`${league}-cl`);
+    await page.getByRole('button', { name: 'Europa League' }).tap(); await look(`${league}-el`);
+    await tab('My Team'); await look(`${league}-team`);
+    await tab('More'); await page.getByRole('button', { name: 'Change league' }).tap(); await look(`${league}-change`);
+  }
+}
+async function visit(name, viewport) {
+  const { page, look, tab } = await start(name, viewport);
   await page.goto('http://localhost:4181/');
   await look('league');
   await page.getByRole('button', { name: 'Premier League' }).tap();
@@ -61,7 +81,7 @@ async function visit(name, viewport) {
   await tab('My Team'); await look('team');
   await tab('More'); await look('more');
 }
-await Promise.all([visit('small', { width: 360, height: 640 }), visit('phone', { width: 412, height: 915 }), visit('side', { width: 800, height: 360 })]);
+await Promise.all([leagues(), visit('small', { width: 360, height: 640 }), visit('phone', { width: 412, height: 915 }), visit('side', { width: 800, height: 360 })]);
 await browser.close(); await server.close();
 console.log(problems.join('\n') || 'phone checks passed');
 assert.equal(problems.length, 0);

@@ -46,8 +46,8 @@ export function MyTeam({ game, change, squad, open }: { game: Game; change: () =
             const [us, them] = home ? [v.home, v.away] : [v.away, v.home];
             return (
               <li key={i} className="break-inside-avoid">
-                <button onClick={() => open(i)} className="flex w-full items-center gap-2 border-b sm:gap-3 border-base-300 py-2 text-left text-base sm:text-lg">
-                  <span className="w-20 shrink-0 text-sm opacity-80 sm:w-28 sm:text-base">{weekday(m.date)} {dayMonth(m.date)}</span>
+                <button onClick={() => open(i)} className="flex w-full items-center gap-2 border-b sm:gap-3 border-base-300 py-2 text-left text-base lg:text-lg">
+                  <span className="w-20 shrink-0 text-sm opacity-80 lg:w-28 lg:text-base">{weekday(m.date)} {dayMonth(m.date)}</span>
                   <Badge id={other} size={26} />
                   <span className="min-w-0 flex-1 truncate">{clubs.get(other)!.short} <span className="text-sm opacity-75">({m.ground ? 'N' : home ? 'H' : 'A'})</span></span>
                   {m.cup && <LeagueBadge id={m.cup} size={22} />}
