@@ -1,5 +1,11 @@
 # Football League
 
+## ▶ [Play the game](https://richardbrb9-coder.github.io/football-league-game/)
+
+https://richardbrb9-coder.github.io/football-league-game/
+
+To install it on an Android tablet, open the link in Chrome, tap the three-dot menu, then "Add to Home screen" or "Install app".
+
 A simulated football league game for tablets, for family use only. Follow a team from August to May, simulate each round in 16 seconds, and carry on season after season. Installs from the browser and works offline. The game is saved on the device.
 
 - `npm run dev` starts it locally
