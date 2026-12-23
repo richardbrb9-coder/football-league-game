@@ -15,14 +15,14 @@ function Goals({ m, v, side }: { m: Match; v: View; side: Goal['side'] }) {
   return <span className="truncate text-base opacity-85">{[...by].map(([n, mins]) => `${n} ${mins.map((x) => x + "'").join(', ')}`).join('  ')}</span>;
 }
 
-function Fixture({ game, round, m }: { game: Game; round: number; m: Match }) {
+function Fixture({ game, round, m, watch }: { game: Game; round: number; m: Match; watch: (home: string) => void }) {
   const mine = m.home === game.followed || m.away === game.followed;
   return (
-    <li className={`flex h-16 items-center gap-2 rounded-lg border bg-white px-2 lg:gap-3 lg:px-3 ${mine ? 'border-primary ring-1 ring-primary' : 'border-base-300'}`}>
+    <li><button disabled={round > game.round} onClick={() => watch(m.home)} className={`flex h-16 w-full items-center gap-2 rounded-lg border bg-white px-2 enabled:active:bg-base-300 lg:gap-3 lg:px-3 ${mine ? 'border-primary ring-1 ring-primary' : 'border-base-300'}`}>
       <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right text-base lg:gap-3 lg:text-lg font-medium"><span className="truncate">{clubs.get(m.home)!.short}</span><Badge id={m.home} size={28} /></span>
       <Score m={m} v={view(game, round, m)} />
       <span className="flex min-w-0 flex-1 items-center gap-2 text-base font-medium lg:gap-3 lg:text-lg"><Badge id={m.away} size={28} /><span className="truncate">{clubs.get(m.away)!.short}</span></span>
-    </li>
+    </button></li>
   );
 }
 
@@ -50,8 +50,8 @@ export function DateStrip({ game, round, pick }: { game: Game; round: number; pi
   );
 }
 
-export function Scores({ game, round, playing, play, resume, startNext }:
-  { game: Game; round: number; playing: boolean; play: () => void; resume: () => void; startNext: () => void }) {
+export function Scores({ game, round, playing, play, resume, startNext, watch }:
+  { game: Game; round: number; playing: boolean; play: () => void; resume: () => void; startNext: () => void; watch: (home: string) => void }) {
   const matches = game.rounds[round];
   const mine = matches.find((m) => m.home === game.followed || m.away === game.followed)!;
   const over = game.round >= game.rounds.length;
@@ -80,8 +80,9 @@ export function Scores({ game, round, playing, play, resume, startNext }:
       </section>
       <section className="mx-auto max-w-5xl px-4 pb-6">
         <Heading>{league.name} <span className="font-light">Matchday {round + 1}</span></Heading>
-        <ul className="grid gap-2 pt-3 md:grid-cols-2">
-          {matches.map((m) => <Fixture key={m.home} game={game} round={round} m={m} />)}
+        {round <= game.round && <p className="pt-2 text-center text-base">Tap a match to see the line-ups and watch it</p>}
+        <ul className="grid gap-2 pt-2 md:grid-cols-2">
+          {matches.map((m) => <Fixture key={m.home} game={game} round={round} m={m} watch={watch} />)}
         </ul>
       </section>
     </>

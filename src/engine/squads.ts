@@ -33,11 +33,11 @@ function threat(p: Player): number {
   const usual = { GK: 0, DF: 0.04, MF: 0.022 * p.value, FW: Math.min(0.5, 0.055 * p.value) }[p.pos];
   return (p.goals + usual * 6) / (Math.max(p.starts, p.goals * 1.5) + 6);
 }
-/** Picks who scored. `season` gives each player a hotter or colder year, so the top scorer changes. */
-export function scorer(line: LineUp, season: number, r: () => number): number {
+/** Picks who scored; substitutes only count from the hour. `season` gives each player a hotter or colder year, so the top scorer changes. */
+export function scorer(line: LineUp, season: number, r: () => number, minute: number): number {
   const weigh = (p: Player, scale: number): [number, number] =>
     [p.id, scale * threat(p) * Math.exp(normal(rng(season ^ Math.imul(p.id, 2654435761))) * 0.35)];
-  const odds = [...line.eleven.map((p) => weigh(p, 1)), ...shuffle(line.subs, r).slice(0, 4).map((p) => weigh(p, 0.3))];
+  const odds = [...line.eleven.map((p) => weigh(p, 1)), ...(minute < 60 ? [] : shuffle(line.subs, r).slice(0, 4).map((p) => weigh(p, 0.8)))];
   let left = r() * odds.reduce((n, [, w]) => n + w, 0);
   for (const [id, w] of odds) if ((left -= w) <= 0) return id;
   return odds.at(-1)![0];

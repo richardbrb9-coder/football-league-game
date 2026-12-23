@@ -16,17 +16,25 @@ function everyday(p) {
   const last = p.web_name.replace(/^\p{L}{1,2}\./u, '');
   return last.startsWith(first) ? last : `${first} ${last}`;
 }
+/** Name for the scoreboard: surname only, unless two at the club share it. */
+function short(p, squad) {
+  const fixed = { 'O.Dango': 'Ouattara', 'Kroupi.Jr': 'Kroupi', 'Tóth.A': 'Tóth', 'Jocelin.T': 'Ta Bi' }[p.web_name];
+  if (fixed) return fixed;
+  const bare = (q) => q.web_name.replace(/^\p{L}{1,2}\./u, '');
+  return squad.some((q) => q !== p && bare(q) === bare(p)) ? p.web_name : bare(p);
+}
 const out = {};
 for (const t of boot.teams) {
   const id = OURS[t.short_name];
   if (!id) throw new Error(`Unknown club ${t.short_name}`);
   const played = fixtures.filter((f) => f.finished && (f.team_h === t.id || f.team_a === t.id));
   const goalDiff = played.reduce((n, f) => n + (f.team_h === t.id ? 1 : -1) * (f.team_h_score - f.team_a_score), 0);
+  const squad = boot.elements.filter((p) => p.team === t.id && p.status !== 'u');
   const players = boot.elements
     // u = no longer at the club (sold or out on loan); n = not eligible
     .filter((p) => p.team === t.id && p.element_type in POS && p.status !== 'u')
     .map((p) => ({
-      id: p.code, name: p.web_name, full: everyday(p), pos: POS[p.element_type],
+      id: p.code, name: short(p, squad), full: everyday(p), pos: POS[p.element_type],
       starts: p.starts, goals: p.goals_scored, value: p.now_cost / 10, ...(p.squad_number ? { no: p.squad_number } : {}),
     }))
     // Leave out fringe academy players: keep the 27 likeliest to play.

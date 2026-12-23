@@ -2,6 +2,7 @@ import { seasonSlots } from './calendar';
 import { League } from './clubs';
 import { doubleRoundRobin } from './fixtures';
 import { normal, poisson, rng, Rng } from './rng';
+import { highlights, playback, secondsAt, WATCH_SECONDS } from './watch';
 import { LineUp, lineUp, scorer, startingRatings } from './squads';
 
 export interface Goal { minute: number; side: 'home' | 'away'; /** player id */ who?: number }
@@ -22,6 +23,8 @@ export interface Game {
   /** seconds into the current round if it has kicked off */
   live: number | null;
   history: Champion[];
+  /** seconds watched of games in the current round, by home club */
+  watched?: Record<string, number>;
 }
 
 export const ROUND_SECONDS = 16;
@@ -74,7 +77,10 @@ function playMatch(m: Match, lines: { home: LineUp; away: LineUp }, season: numb
   const gap = strength(m.home) - strength(m.away);
   const goals: Goal[] = [];
   const add = (side: Goal['side'], mean: number) => {
-    for (let n = poisson(mean, r); n > 0; n--) goals.push({ side, minute: 1 + Math.floor(r() * 90), who: scorer(lines[side], season, r) });
+    for (let n = poisson(mean, r); n > 0; n--) {
+      const minute = 1 + Math.floor(r() * 90);
+      goals.push({ side, minute, who: scorer(lines[side], season, r, minute) });
+    }
   };
   add('home', 1.5 * Math.exp(gap * 0.55));
   add('away', 1.2 * Math.exp(-gap * 0.55));
@@ -94,7 +100,24 @@ export function kickOff(game: Game): Game {
 export function tick(game: Game, seconds: number): Game {
   if (game.live === null) return game;
   const live = game.live + seconds;
-  return live >= ROUND_SECONDS ? { ...game, live: null, round: game.round + 1 } : { ...game, live };
+  return live >= ROUND_SECONDS ? { ...game, live: null, round: game.round + 1, watched: undefined } : { ...game, live };
+}
+
+/** Opens a game in the current round for watching: from kick-off, or from the minute it has reached. */
+export function startWatching(game: Game, home: string): Game {
+  const g = kickOff(game);
+  if (g.live === null) return g;
+  const m = g.rounds[g.round].find((x) => x.home === home)!;
+  const v = view(g, g.round, m);
+  if (v.status === 'done') return g;
+  const from = v.status === 'live' ? secondsAt(highlights(g, g.round, m), v.minute) : 0;
+  return { ...g, watched: { ...g.watched, [home]: Math.max(from, g.watched?.[home] ?? 0) } };
+}
+
+export function watchTick(game: Game, home: string, seconds: number): Game {
+  const t = game.watched?.[home];
+  if (t === undefined || t >= WATCH_SECONDS) return game;
+  return { ...game, watched: { ...game.watched, [home]: Math.min(WATCH_SECONDS, t + seconds) } };
 }
 
 export interface View { status: 'fixture' | 'live' | 'done'; minute: number; home: number; away: number; lastGoal: Goal | null }
@@ -112,8 +135,17 @@ export function view(game: Game, round: number, m: Match): View {
     const length = n === 1 ? ROUND_SECONDS : MATCH_SECONDS;
     const start = n === 1 ? 0 : (kickOffs.indexOf(m.date + m.time) * (ROUND_SECONDS - MATCH_SECONDS)) / (n - 1);
     const t = (game.live - start) / length;
+    const clock = t < 0 ? 0 : Math.min(90, 1 + Math.floor(t * 90));
+    const watched = game.watched?.[m.home];
+    if (watched !== undefined && t < 1) {
+      const p = playback(highlights(game, round, m), watched);
+      if (p.done || p.minute >= clock) {
+        const home = p.goals.filter((g) => g.side === 'home').length;
+        return { status: p.done ? 'done' : 'live', minute: p.minute, home, away: p.goals.length - home, lastGoal: p.goals.at(-1) ?? null };
+      }
+    }
     if (t < 0) return none;
-    if (t < 1) { status = 'live'; minute = Math.min(90, 1 + Math.floor(t * 90)); }
+    if (t < 1) { status = 'live'; minute = clock; }
   }
   const seen = m.goals.filter((g) => g.minute <= minute);
   const home = seen.filter((g) => g.side === 'home').length;

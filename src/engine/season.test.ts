@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PREMIER_LEAGUE as L } from './clubs';
 import { lineUp, player, SQUADS } from './squads';
-import { kickOff, lineUps, scorers, newGame, nextSeason, table, tick, view, Game, ROUND_SECONDS } from './season';
+import { highlights, playback, WATCH_SECONDS } from './watch';
+import { startWatching, watchTick, kickOff, lineUps, scorers, newGame, nextSeason, table, tick, view, Game, ROUND_SECONDS } from './season';
 
 const day = (d: string) => new Date(d).getUTCDay();
 const playRound = (g: Game) => tick(kickOff(g), ROUND_SECONDS);
@@ -118,5 +119,45 @@ describe('squads', () => {
       expect(player(goal.who!)!.pos).not.toBe('GK');
     })));
     expect(scorers(g).reduce((n, s) => n + s.goals, 0)).toBe(goals);
+  });
+});
+
+describe('watching a match', () => {
+  it('always lasts 30 seconds, in order, and ends on the real result', () => {
+    for (let s = 0; s < 8; s++) {
+      const g = playSeason(newGame(L, 'ips', s + 40));
+      g.rounds.forEach((ms, i) => ms.forEach((m) => {
+        const script = highlights(g, i, m);
+        expect(script.at(-1)!.end).toBeLessThanOrEqual(WATCH_SECONDS + 1e-6);
+        script.forEach((h, k) => { expect(h.start).toBeGreaterThanOrEqual((script[k - 1]?.end ?? 0) - 1e-6); expect(h.reveal).toBeGreaterThan(h.start); });
+        expect(script.some((h) => h.kind !== 'goal')).toBe(true);
+        const end = playback(script, WATCH_SECONDS);
+        expect(end.done).toBe(true);
+        expect(end.goals.length).toBe(m.goals!.length);
+        let minute = 0;
+        for (let t = 0; t <= WATCH_SECONDS; t += 0.5) { const p = playback(script, t); expect(p.minute).toBeGreaterThanOrEqual(minute); minute = p.minute; }
+      }));
+    }
+  });
+  it('joins a game in progress at its score, holds the rest of the round, and never goes backwards', () => {
+    for (let s = 0; s < 40; s++) {
+      let g = tick(kickOff(newGame(L, 'ips', s)), 5);
+      for (const m of g.rounds[0]) {
+        const before = view(g, 0, m);
+        const joined = startWatching(g, m.home);
+        const after = view(joined, 0, m);
+        if (before.status !== 'fixture') expect([after.home, after.away]).toEqual([before.home, before.away]);
+        const end = watchTick(joined, m.home, WATCH_SECONDS);
+        expect(end.live).toBe(g.live);
+        const v = view(end, 0, m);
+        expect(v.status).toBe('done');
+        expect(v.home + v.away).toBe(m.goals!.length);
+      }
+      // Leave a match half way: the clock picks it up without losing goals.
+      const home = g.rounds[0][9].home;
+      g = watchTick(startWatching(g, home), home, 12);
+      let seen = 0;
+      while (g.round === 0) { const v = view(g, 0, g.rounds[0][9]); expect(v.home + v.away).toBeGreaterThanOrEqual(seen); seen = v.home + v.away; g = tick(g, 0.1); }
+    }
   });
 });

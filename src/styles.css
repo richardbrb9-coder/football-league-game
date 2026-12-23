@@ -39,3 +39,8 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; user
 .goal { animation: goal 0.9s ease-out; }
 :focus-visible { outline: 3px solid #ffb800; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .goal { animation: none; } }
+@keyframes pop { 0% { transform: translate(-50%, -50%) scale(0.2) rotate(-6deg); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); } }
+.banner { transform: translate(-50%, -50%); animation: pop 0.35s ease-out; }
+@keyframes bar { 50% { background: #ffe25a; color: #111; } }
+.goal-bar { animation: bar 0.5s 2; }
+@media (prefers-reduced-motion: reduce) { .banner, .goal-bar { animation: none; } }

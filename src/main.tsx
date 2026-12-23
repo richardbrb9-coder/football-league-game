@@ -1,10 +1,11 @@
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
-import { Game, kickOff, newGame, nextSeason, tick } from './engine/season';
+import { Game, kickOff, newGame, nextSeason, startWatching, tick, watchTick } from './engine/season';
 import { league, load, save } from './store';
 import { Icon } from './ui/bits';
 import { Club } from './ui/Club';
+import { MatchDay } from './ui/MatchDay';
 import { More } from './ui/More';
 import { MyTeam } from './ui/MyTeam';
 import { PickTeam } from './ui/PickTeam';
@@ -21,20 +22,21 @@ function App() {
   const [picking, setPicking] = useState(false);
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [round, setRound] = useState(() => Math.min(game?.round ?? 0, 37));
+  const [match, setMatch] = useState<{ round: number; home: string } | null>(null);
   const [club, setClub] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState(false);
   const scroller = useRef<HTMLElement>(null);
 
   // Tabs live in the address, so Android's back button moves between them.
   useEffect(() => {
-    const on = () => setTab(tabFromHash());
+    const on = () => { setTab(tabFromHash()); if (location.hash !== '#match') setMatch(null); };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, []);
   useEffect(() => { scroller.current?.scrollTo(0, 0); }, [tab]);
 
   // Save about once a second during a round, and at every other change.
-  const second = game?.live == null ? null : Math.floor(game.live);
+  const second = game?.live == null ? null : Math.floor(game.live) + Object.values(game.watched ?? {}).reduce((n, x) => n + Math.floor(x), 0) * 100;
   const latest = useRef(game);
   latest.current = game;
   useEffect(() => { if (latest.current) setUnsaved(!save(latest.current)); },
@@ -42,7 +44,7 @@ function App() {
 
   const live = game?.live != null;
   useEffect(() => {
-    if (!playing || !live) return;
+    if (!playing || !live || match) return; // the round waits while one match is open
     let before = performance.now();
     let frame = requestAnimationFrame(function step(now) {
       const dt = Math.min(0.25, Math.max(0, now - before) / 1000); // pauses if the app is put away
@@ -51,7 +53,7 @@ function App() {
       frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [playing, live]);
+  }, [playing, live, match]);
 
   const go = (t: Tab) => { location.hash = t; };
   if (!game || picking) {
@@ -61,6 +63,11 @@ function App() {
         else { setGame(newGame(league, id)); setRound(0); navigator.storage?.persist?.().catch(() => {}); }
         setPicking(false);
       }} />;
+  }
+  if (match) {
+    return <MatchDay game={game} round={match.round} home={match.home} close={() => history.back()}
+      start={() => { setGame(startWatching(game, match.home)); setPlaying(true); }}
+      seconds={(dt) => setGame((g) => g && watchTick(g, match.home, dt))} />;
   }
   return (
     <div className="flex h-full flex-col bg-base-200">
@@ -73,6 +80,7 @@ function App() {
         {tab === 'scores' && <Scores game={game} round={round} playing={playing}
           play={() => { setRound(game.round); setGame(kickOff(game)); setPlaying(true); }}
           resume={() => { setRound(game.round); setPlaying(true); }}
+          watch={(home) => { setMatch({ round, home }); location.hash = 'match'; }}
           startNext={() => { setGame(nextSeason(game, league)); setRound(0); }} />}
         {tab === 'table' && <Table game={game} open={setClub} />}
         {tab === 'team' && <MyTeam game={game} squad={() => setClub(game.followed)} change={() => setPicking(true)} open={(r) => { setRound(r); go('scores'); }} />}
