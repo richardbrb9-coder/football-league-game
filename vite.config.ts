@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp,mp3}'] },
       manifest: {
         name: 'Football League',
         short_name: 'Football',

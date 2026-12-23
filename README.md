@@ -13,3 +13,5 @@ Clubs live in `src/engine/clubs.ts`, in a `League` object so more leagues can be
 Download `https://fantasy.premierleague.com/api/bootstrap-static/` and `https://fantasy.premierleague.com/api/fixtures/`, then run `node scripts/import-squads.mjs bootstrap-static.json fixtures.json`. Managers are in `src/engine/clubs.ts`. Last updated 23 December 2026.
 
 Club badges are the property of their clubs and are here for private family use only.
+
+Crowd cheers and ambience are edited from [Free Crowd Cheering Sounds](https://opengameart.org/content/free-crowd-cheering-sounds) by Gregor Quendel, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The oohs, ahhs, boos and whistles were synthesised for this game.

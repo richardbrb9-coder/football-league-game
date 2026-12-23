@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { rng } from '../engine/rng';
 import { LineUp, Player } from '../engine/squads';
-import { Highlight, playback } from '../engine/watch';
+import { Highlight, playback, WATCH_SECONDS } from '../engine/watch';
 import { clubs } from '../store';
 
 const W = 105, H = 68, EDGE = 5;
@@ -18,6 +18,21 @@ export function kits(home: string, away: string): Record<Side, string> {
   return { home: h, away: [first, second, '#ffe14d', '#ffffff', '#111111'].find((c) => gap(c, h) > 150)! };
 }
 
+/** A colour for the referee and each goalkeeper that nobody else is wearing. */
+function others(kit: Record<Side, string>): { ref: string; home: string; away: string } {
+  const worn = [kit.home, kit.away];
+  const pick = (choices: string[]) => {
+    const c = choices.find((x) => worn.every((w) => gap(w, x) > 130)) ?? choices[0];
+    worn.push(c);
+    return c;
+  };
+  return {
+    ref: pick(['#111111', '#ff5ac8', '#e8ff3c']),
+    home: pick(['#39e6a0', '#ff9f1c', '#b47cff', '#ff5ac8']),
+    away: pick(['#ff9f1c', '#b47cff', '#ff5ac8', '#e8ff3c', '#39e6ff']),
+  };
+}
+
 function spots(shape: string): [number, number][] {
   const wide = [0.13, 0.38, 0.62, 0.87];
   const mid: [number, number][] = shape.startsWith('4-4')
@@ -32,6 +47,10 @@ class Play {
   dots: Record<Side, Dot[]>;
   subs: Record<Side, Player[]>;
   ball = { x: W / 2, y: H / 2 };
+  ref = { x: W / 2 - 6, y: H / 2 + 9 };
+  /** seconds since the final whistle */
+  after = 0;
+  carried = false;
   side: Side = 'home';
   holder: Dot;
   flight: { x: number; y: number; to: Dot | null; tx: number; ty: number; left: number; total: number } | null = null;
@@ -137,6 +156,11 @@ class Play {
       this.wait = 0.25;
     }
 
+    // The referee keeps up with play from a few yards away.
+    const rx = this.ball.x - this.ahead(this.side) * 9, ry = this.ball.y + (this.ball.y > H / 2 ? -9 : 9);
+    const rf = Math.hypot(rx - this.ref.x, ry - this.ref.y);
+    if (rf > 1.5) { const m = Math.min(rf, 20 * Math.min(1, rf / 8) * dt); this.ref.x += ((rx - this.ref.x) / rf) * m; this.ref.y += ((ry - this.ref.y) / rf) * m; }
+
     const dead = phase === 'shown';
     if (this.flight) {
       const a = this.flight;
@@ -187,6 +211,26 @@ class Play {
       });
     }
   }
+
+  /** After the final whistle everyone walks to the tunnel at the bottom of the pitch; the referee brings the ball. */
+  leave(dt: number) {
+    this.after += dt;
+    this.flight = null;
+    const walk = (d: { x: number; y: number }, x: number, y: number, speed: number) => {
+      const far = Math.hypot(x - d.x, y - d.y);
+      if (far > 0.05) { const m = Math.min(far, speed * dt); d.x += ((x - d.x) / far) * m; d.y += ((y - d.y) / far) * m; }
+      return far;
+    };
+    for (const side of ['home', 'away'] as const) this.dots[side].forEach((d, i) => {
+      if (this.after < 0.7 + ((i * 7) % 11) * 0.12) return; // they do not all set off at once
+      const gate = W / 2 + (side === 'home' ? -4 : 4);
+      if (d.y < H - 3 || Math.abs(d.x - gate) > 2) walk(d, gate, H - 2, 12 + (i % 4)); else walk(d, gate, H + 14, 12);
+    });
+    if (this.after < 0.7) return;
+    if (!this.carried) { if (walk(this.ref, this.ball.x, this.ball.y, 16) < 1) this.carried = true; return; }
+    if (this.ref.y < H - 3 || Math.abs(this.ref.x - W / 2) > 1) walk(this.ref, W / 2, H - 2, 13); else walk(this.ref, W / 2, H + 14, 13);
+    this.ball = { x: this.ref.x + 1.6, y: this.ref.y + 0.6 };
+  }
   names: [string, string] = ['', ''];
 }
 
@@ -222,6 +266,8 @@ export const Pitch = memo(function Pitch({ home, away, lines, script, clock, sky
     // Coming back from the team sheets: put earlier substitutes back on.
     script.filter((h) => h.start < clock.current).forEach((h) => play.find(h.side, h));
     const kit = kits(home, away);
+    const extra = others(kit);
+    if (clock.current >= WATCH_SECONDS) play.after = 99; // already over: the pitch is empty
     const snow = sky === 'Snow';
     const still = document.createElement('canvas');
     const fit = () => {
@@ -238,12 +284,15 @@ export const Pitch = memo(function Pitch({ home, away, lines, script, clock, sky
     fit();
     const drops = /rain|Snow/.test(sky) ? Array.from({ length: sky === 'Light rain' ? 60 : 140 }, () => [Math.random(), Math.random(), 0.6 + Math.random() * 0.8]) : [];
     let last = clock.current;
+    let before = performance.now();
     let said = '';
     let frame = requestAnimationFrame(function draw(now) {
       const t = clock.current;
       const dt = t - last;
       last = t;
       if (dt > 0) for (let left = Math.min(dt, 0.25); left > 0; left -= 0.02) play.advance(t, Math.min(left, 0.02));
+      if (t >= WATCH_SECONDS) play.leave(Math.min(0.05, Math.max(0, (now - before) / 1000)));
+      before = now;
       if (play.text !== said) say((said = play.text));
 
       const k = canvas.width / (W + EDGE * 2);
@@ -251,19 +300,32 @@ export const Pitch = memo(function Pitch({ home, away, lines, script, clock, sky
       c.drawImage(still, 0, 0);
       c.setTransform(k, 0, 0, k, EDGE * k, EDGE * k);
       c.textAlign = 'center';
+      // Dots fade as they go down the tunnel.
+      const shade = (y: number) => (play.after >= 99 ? 0 : Math.max(0, Math.min(1, (H + 4.5 - y) / 3)));
+      const drawRef = () => {
+        c.globalAlpha = shade(play.ref.y);
+        c.fillStyle = extra.ref; c.strokeStyle = ink(extra.ref); c.lineWidth = 0.4;
+        c.beginPath(); c.arc(play.ref.x, play.ref.y, 1.6, 0, 7); c.fill(); c.stroke();
+        c.fillStyle = ink(extra.ref); c.font = '700 1.9px "Outfit Variable", sans-serif'; c.fillText('R', play.ref.x, play.ref.y + 0.68);
+      };
+      drawRef();
       for (const side of ['away', 'home'] as const) for (const [i, d] of play.dots[side].entries()) {
-        const fill = i ? kit[side] : side === 'home' ? '#39d98a' : '#ff9f1c';
+        const fill = i ? kit[side] : extra[side];
+        c.globalAlpha = shade(d.y);
         c.fillStyle = '#0003'; c.beginPath(); c.ellipse(d.x + 0.4, d.y + 1.3, 1.9, 1.2, 0, 0, 7); c.fill();
         c.fillStyle = fill; c.strokeStyle = ink(fill) === '#ffffff' ? '#ffffff' : '#111111'; c.lineWidth = 0.3;
         c.beginPath(); c.arc(d.x, d.y, 1.85, 0, 7); c.fill(); c.stroke();
         c.fillStyle = ink(fill); c.font = '700 2.1px "Outfit Variable", sans-serif'; c.fillText(String(d.no), d.x, d.y + 0.75);
       }
+      c.globalAlpha = 1;
       const h = play.holder;
       c.font = '600 2.6px "Outfit Variable", sans-serif'; c.lineWidth = 0.7; c.strokeStyle = '#0a2269'; c.fillStyle = '#ffffff'; c.lineJoin = 'round';
       const ny = h.y > 8 ? h.y - 3 : h.y + 5;
-      c.strokeText(h.p.name, h.x, ny); c.fillText(h.p.name, h.x, ny);
+      if (t < WATCH_SECONDS) { c.strokeText(h.p.name, h.x, ny); c.fillText(h.p.name, h.x, ny); }
+      c.globalAlpha = shade(play.ball.y);
       c.fillStyle = '#ffffff'; c.strokeStyle = '#111111'; c.lineWidth = 0.3;
       c.beginPath(); c.arc(play.ball.x, play.ball.y, 0.95, 0, 7); c.fill(); c.stroke();
+      c.globalAlpha = 1;
       if (sky === 'Foggy') { c.fillStyle = '#ffffff40'; c.fillRect(-EDGE, -EDGE, W + EDGE * 2, H + EDGE * 2); }
       if (drops.length) {
         c.strokeStyle = '#ffffff70'; c.fillStyle = '#ffffff'; c.lineWidth = 0.15; c.beginPath();

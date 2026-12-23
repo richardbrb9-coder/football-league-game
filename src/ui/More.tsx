@@ -18,6 +18,7 @@ export function More({ game, reset }: { game: Game; reset: () => void }) {
       <Heading>Your game</Heading>
       <p className="py-5 text-center text-lg">You are in season {game.season}. The game saves itself on this tablet as you play.</p>
       <div className="text-center"><button className="btn btn-lg btn-outline btn-accent" onClick={() => dialog.current?.showModal()}>Start again</button></div>
+      <p className="pt-10 text-center text-sm opacity-75">Crowd recordings by Gregor Quendel, <a className="underline" href="https://opengameart.org/content/free-crowd-cheering-sounds">Free Crowd Cheering Sounds</a>, <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, shortened for this game.</p>
       <dialog ref={dialog} className="modal">
         <div className="modal-box text-center">
           <h3 className="text-2xl font-semibold">Start again from season 1?</h3>

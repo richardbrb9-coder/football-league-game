@@ -8,6 +8,7 @@ import { highlights, playback, WATCH_SECONDS, weather } from '../engine/watch';
 import { clubs } from '../store';
 import { Badge, longDate } from './bits';
 import { kits, Pitch } from './Pitch';
+import { play, setSound, soundOn, startCrowd, stopCrowd, swell } from './sound';
 
 const ART = { goal, save: saveArt, miss };
 const WORD = { goal: 'Goal!', save: 'Save!', miss: 'Miss!' };
@@ -52,7 +53,34 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
     return () => cancelAnimationFrame(frame);
   }, [running]);
 
+  // The crowd is on the side of the team you follow, or the home team if yours isn't playing.
+  const ours = m.away === game.followed ? 'away' : 'home';
+  const flash = now.phase === 'shown' ? now.now : null;
+  const building = now.phase === 'build';
+  useEffect(() => {
+    if (!running || !flash) return;
+    if (flash.kind === 'goal') play(flash.side === ours ? 'cheer' : 'boo');
+    else play(flash.kind === 'miss' ? 'ooh' : 'ahh', 0.9);
+  }, [running, flash?.start]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (running) swell(building); }, [running, building]);
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (running) { startCrowd(); wasRunning.current = true; return; }
+    if (!wasRunning.current) return;
+    wasRunning.current = false;
+    if (mode === 'watch') {
+      const us = now.goals.filter((g) => g.side === ours).length, them = now.goals.length - us;
+      play('fulltime', 0.8);
+      if (us !== them) play(us > them ? 'celebrate' : 'boo', 0.9, 1.3);
+      stopCrowd(1.5);
+    } else stopCrowd();
+  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stopCrowd(), []);
+  const [sound, setOn] = useState(soundOn);
+
   const go = () => {
+    startCrowd();
+    if (t === 0 || v.status === 'done') play('whistle', 0.7);
     if (mode === 'sheet' && replay !== null && !over) { setMode('watch'); return; }
     if (v.status === 'done') setReplay(0);
     else start();
@@ -90,7 +118,6 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
 
   const score = { home: now.goals.filter((g) => g.side === 'home').length, away: now.goals.filter((g) => g.side === 'away').length };
   const shots = script.filter((x) => x.reveal <= t);
-  const flash = now.phase === 'shown' ? now.now : null;
   const event = now.now ?? null;
   const bar = event ? kit[event.side] : '#0a2269';
   return (
@@ -104,9 +131,10 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
       </header>
       <div className="flex w-full max-w-[1280px] flex-1 flex-col gap-3 p-3 landscape:flex-row">
         <div className="mx-auto w-full landscape:max-w-[min(100%,calc((100dvh-15rem)*1.474))]">
-          <div className="relative">
+          <div className="relative overflow-hidden rounded-lg [container-type:inline-size]">
             <Pitch home={m.home} away={m.away} lines={lines} script={script} clock={clock} sky={sky.sky} say={say} key={replay === null ? 'live' : 'replay'} />
             {flash && <img key={flash.start} src={ART[flash.kind]} alt={WORD[flash.kind]} className="banner absolute left-1/2 top-1/2 w-3/5 rounded-xl border-4 border-white shadow-2xl" />}
+            {over && <p className="full-time"><span>Full time</span></p>}
           </div>
           {/* The old management-game commentary bar, in the attacking side's colours. */}
           <p aria-live="off" className={`mt-3 truncate rounded-md border-2 border-white/70 px-4 py-2.5 text-center text-xl font-semibold ${flash?.kind === 'goal' ? 'goal-bar' : ''}`}
@@ -129,6 +157,7 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
             </tbody>
           </table>
           <div className="flex gap-3 landscape:flex-col">
+            <button className="btn btn-lg flex-1 border-white bg-transparent text-white landscape:flex-none" aria-pressed={sound} onClick={() => { setSound(!sound); setOn(!sound); }}>Sound {sound ? 'on' : 'off'}</button>
             <button className="btn btn-lg flex-1 border-white bg-transparent text-white landscape:flex-none" onClick={() => setMode('sheet')}>Line-ups</button>
             <button className={`btn btn-lg flex-1 border-0 landscape:flex-none ${over ? 'btn-accent' : 'bg-white text-primary'}`} onClick={close}>Back to scores</button>
           </div>

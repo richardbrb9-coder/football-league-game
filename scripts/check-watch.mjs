@@ -8,6 +8,12 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const errors = [];
 async function open(viewport) {
   const page = await (await browser.newContext({ viewport, hasTouch: true })).newPage();
+  // Note each sound as it starts, by its length.
+  await page.addInitScript(() => {
+    window.heard = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.heard.push([+this.buffer.duration.toFixed(1), this.loop]); return start.apply(this, a); };
+  });
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('http://localhost:4180/');
@@ -39,7 +45,10 @@ async function wholeMatch() {
   const m = g.rounds[0].find((x) => x.home === 'tot' || x.away === 'tot');
   const want = ['home', 'away'].map((s) => m.goals.filter((x) => x.side === s).length).join(' - ');
   assert.ok((await page.locator('header').innerText()).includes(want), 'final score differs from the result');
-  await shot(page, 'w4-ft');
+  for (let i = 0; i < 5; i++) { await page.waitForTimeout(i ? 1600 : 700); await shot(page, `w4-ft${i}`); }
+  const heard = await page.evaluate(() => window.heard);
+  console.log('sounds started:', JSON.stringify(heard), 'highlights seen:', seen.size);
+  assert.ok(heard.some(([, loop]) => loop) && heard.length >= 4, 'sounds missing');
   await page.getByRole('button', { name: 'Back to scores' }).tap();
   await page.waitForTimeout(1200);
   await shot(page, 'w5-back');
