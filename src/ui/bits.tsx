@@ -1,4 +1,8 @@
+import { useId } from 'react';
+import { CUPS } from '../engine/europe';
+import { leagueById } from '../engine/leagues';
 import { Match, View } from '../engine/season';
+import { clubs } from '../store';
 
 const at = (iso: string) => new Date(iso + 'T12:00:00Z');
 const fmt = (o: Intl.DateTimeFormatOptions) => {
@@ -11,8 +15,30 @@ export const longDate = (iso: string) => `${fmt({ weekday: 'long' })(iso)} ${fmt
 
 const BADGES = import.meta.glob<string>('../assets/badges/*.webp', { eager: true, import: 'default' });
 
+/** A club's badge, or a shield in its colours if there is no picture of it. */
 export function Badge({ id, size = 32 }: { id: string; size?: number }) {
-  return <img src={BADGES[`../assets/badges/${id}.webp`]} alt="" width={size} height={size} className={`badge-${id} shrink-0`} draggable={false} />;
+  const src = BADGES[`../assets/badges/${id}.webp`];
+  const clip = useId();
+  if (src) return <img src={src} alt="" width={size} height={size} className={`badge-${id} shrink-0`} draggable={false} />;
+  const { colours: [main, trim], code } = clubs.get(id)!;
+  return (
+    <svg viewBox="-4 0 48 48" width={size} height={size} className="shrink-0" aria-hidden>
+      <clipPath id={clip}><path d="M2 3h36v22c0 10-9 16-18 20C11 41 2 35 2 25z" /></clipPath>
+      <g clipPath={`url(#${clip})`}><rect width="40" height="48" fill={main} /><rect y="14" width="40" height="15" fill={trim} /></g>
+      <text x="20" y="25.6" textAnchor="middle" fontSize="12" fontWeight="700" fill={/^#[c-f].[c-f]/.test(trim) ? '#111' : '#fff'}>{code}</text>
+      <path d="M2 3h36v22c0 10-9 16-18 20C11 41 2 35 2 25z" fill="none" stroke="#0006" />
+    </svg>
+  );
+}
+
+const LEAGUE_BADGES = import.meta.glob<string>('../assets/leagues/*.webp', { eager: true, import: 'default' });
+
+/** Logo of a league, or of the Champions League ('cl') or Europa League ('el'); its initials if there is no picture of it. */
+export function LeagueBadge({ id, size = 32 }: { id: string; size?: number }) {
+  const src = LEAGUE_BADGES[`../assets/leagues/${id}.webp`];
+  if (src) return <img src={src} alt="" width={size} height={size} className={`league-${id} shrink-0 object-contain`} style={{ width: size, height: size }} draggable={false} />;
+  const initials = (id === 'cl' || id === 'el' ? CUPS[id] : leagueById(id)).name.split(' ').map((w) => w[0]).join('');
+  return <span className="grid shrink-0 place-items-center rounded-full bg-primary font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden>{initials}</span>;
 }
 
 /** Kick-off time, or the score: black while in play, red once finished. */
@@ -25,7 +51,7 @@ export function Score({ m, v }: { m: Match; v: View }) {
     <span key={live ? v.home + v.away : 'done'}
       className={`w-16 shrink-0 sm:w-18 rounded-md lg:w-24 bg-white py-1 text-center leading-none ${live ? 'text-black' : 'text-accent'} ${live && v.lastGoal ? 'goal' : ''}`}>
       <span className="block text-xl font-bold tabular-nums">{v.home} - {v.away}</span>
-      <span className="text-sm font-medium tabular-nums">{live ? `${v.minute}'` : 'FT'}</span>
+      <span className="text-sm font-medium tabular-nums">{live ? `${v.minute}'` : m.pens ? `${m.pens[0]}-${m.pens[1]} pens` : 'FT'}</span>
     </span>
   );
 }

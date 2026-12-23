@@ -14,6 +14,9 @@ const shot = async (n) => { await page.waitForTimeout(250); await page.screensho
 const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('football-league-game')));
 const tab = (t) => page.getByRole('navigation').getByRole('button', { name: t }).tap();
 await page.goto('http://localhost:4179/');
+await shot('0-league');
+for (const l of ['Premier League', 'La Liga', 'Serie A', 'Bundesliga', 'Ligue 1', 'Eredivisie']) assert.ok(await page.getByRole('button', { name: l }).isVisible(), l);
+await page.getByRole('button', { name: 'Premier League' }).tap();
 await shot('1-pick');
 await page.getByRole('button', { name: 'Ipswich' }).tap();
 await shot('2-fixtures');
@@ -58,9 +61,12 @@ const wide = await page.evaluate(() => document.documentElement.scrollWidth > in
 assert.ok(!wide, 'page scrolls sideways');
 // Jump to the last round to see the season end and the next one start.
 await page.evaluate(() => { const k = 'football-league-game'; const g = JSON.parse(localStorage.getItem(k));
-  g.rounds.forEach((r, i) => i < 37 && r.forEach((m) => (m.goals ??= m.home < m.away ? [{ minute: 5, side: 'home' }] : [])));
-  g.round = 37; g.live = null; localStorage.setItem(k, JSON.stringify(g)); location.hash = 'scores'; location.reload(); });
+  const last = g.stages.lastIndexOf(null);
+  g.rounds.forEach((r, i) => i < last && r.forEach((m) => (m.goals ??= m.home < m.away ? [{ minute: 5, side: 'home' }] : [])));
+  g.round = last; g.live = null; localStorage.setItem(k, JSON.stringify(g)); location.hash = 'scores'; location.reload(); });
 await page.getByRole('button', { name: 'Play matchday 38' }).tap();
+await page.getByRole('button', { name: 'Play the finals' }).waitFor({ timeout: 20000 });
+await page.getByRole('button', { name: 'Skip to the results' }).tap();
 await page.getByText('are champions!').waitFor({ timeout: 20000 });
 await shot('10-champions');
 await page.getByRole('button', { name: 'Start next season' }).tap();

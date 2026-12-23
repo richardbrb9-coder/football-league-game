@@ -1,11 +1,12 @@
-import { league } from '../store';
-import { Badge } from './bits';
+import { League } from '../engine/leagues';
+import { Badge, LeagueBadge } from './bits';
 
-export function PickTeam({ current, pick, cancel }: { current?: string; pick: (id: string) => void; cancel?: () => void }) {
+export function PickTeam({ league, current, pick, back }: { league: League; current?: string; pick: (id: string) => void; back: () => void }) {
   return (
-    <main className="sky min-h-full px-4 py-8 text-white">
+    <main className="sky h-full overflow-y-auto px-4 py-8 text-white">
       <div className="mx-auto max-w-4xl">
-        <h1 className="text-center text-4xl font-semibold">Which team do you follow?</h1>
+        <div className="flex items-center justify-center gap-3 pb-4"><span className="rounded-md bg-white p-1.5"><LeagueBadge id={league.id} size={44} /></span><span className="text-2xl font-light">{league.name}</span></div>
+        <h1 className="text-center text-3xl font-semibold sm:text-4xl">Which team do you follow?</h1>
         <p className="py-3 text-center text-lg opacity-85">You can change your mind at any time.</p>
         <div className="grid grid-cols-2 gap-3 pt-3 sm:grid-cols-4 lg:grid-cols-5">
           {league.clubs.map((c) => (
@@ -14,7 +15,7 @@ export function PickTeam({ current, pick, cancel }: { current?: string; pick: (i
             </button>
           ))}
         </div>
-        {cancel && <div className="pt-6 text-center"><button className="btn btn-lg border-white bg-transparent text-white" onClick={cancel}>Back</button></div>}
+        <div className="pt-6 text-center"><button className="btn btn-lg border-white bg-transparent text-white" onClick={back}>Back</button></div>
       </div>
     </main>
   );

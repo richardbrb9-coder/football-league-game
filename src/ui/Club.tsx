@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Game, scorers, table } from '../engine/season';
 import { Position, SQUADS } from '../engine/squads';
-import { clubs, league } from '../store';
+import { clubs, leagueOf } from '../store';
 import { Badge } from './bits';
 
 const GROUPS: [Position, string][] = [['GK', 'Goalkeepers'], ['DF', 'Defenders'], ['MF', 'Midfielders'], ['FW', 'Forwards']];
@@ -11,8 +11,8 @@ export function Club({ game, id, close, follow }: { game: Game; id: string; clos
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   const club = clubs.get(id)!;
-  const goals = new Map(scorers(game).map((s) => [s.player, s.goals]));
-  const place = table(game, league).findIndex((r) => r.club === id) + 1;
+  const goals = new Map(scorers(game, 'all').map((s) => [s.player, s.goals]));
+  const place = table(game, leagueOf(game)).findIndex((r) => r.club === id) + 1;
   return (
     <dialog ref={ref} className="modal" onClose={close}>
       <div className="modal-box flex max-h-[88dvh] max-w-3xl flex-col p-0">
@@ -21,10 +21,10 @@ export function Club({ game, id, close, follow }: { game: Game; id: string; clos
           <div className="min-w-0 flex-1">
             <h2 className="text-xl leading-tight font-semibold sm:text-3xl">{club.name}</h2>
             <p className="text-sm opacity-90 sm:text-lg">Manager: {club.manager}</p>
-            <p className="text-sm opacity-90 sm:text-lg">{club.ground}{game.round > 0 && `, position ${place}`}</p>
+            <p className="text-sm opacity-90 sm:text-lg">{club.ground}{game.round > 0 && place > 0 && `, position ${place}`}</p>
           </div>
           <div className="flex flex-col gap-2">
-            {id !== game.followed && <button className="btn btn-accent" onClick={() => { follow(); ref.current?.close(); }}>Follow</button>}
+            {id !== game.followed && place > 0 && <button className="btn btn-accent" onClick={() => { follow(); ref.current?.close(); }}>Follow</button>}
             <form method="dialog"><button className="btn w-full border-white bg-transparent text-white">Close</button></form>
           </div>
         </header>

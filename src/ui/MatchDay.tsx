@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import goal from '../assets/goal.webp';
 import miss from '../assets/miss.webp';
 import saveArt from '../assets/save.webp';
-import { Game, lineUps, view } from '../engine/season';
-import { LineUp, player } from '../engine/squads';
+import { CUPS, STAGES } from '../engine/europe';
+import { Game, lineUps, tieWinner, view } from '../engine/season';
+import { LineUp, player, shirt } from '../engine/squads';
 import { highlights, playback, WATCH_SECONDS, weather } from '../engine/watch';
 import { clubs } from '../store';
-import { Badge, longDate } from './bits';
+import { Badge, LeagueBadge, longDate } from './bits';
 import { kits, Pitch } from './Pitch';
 import { play, setSound, soundOn, startCrowd, stopCrowd, swell } from './sound';
 
@@ -94,13 +95,14 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
     return (
       <div className="flex h-full flex-col bg-base-200">
         <header className="sky px-4 py-4 text-white">
+          {m.cup && <p className="flex items-center justify-center gap-2 pb-3 text-lg"><LeagueBadge id={m.cup} size={30} />{CUPS[m.cup].name}, {STAGES[game.stages![round]!.key].toLowerCase()}</p>}
           <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
             <span className="flex flex-col-reverse items-center justify-end gap-1 text-center text-lg leading-tight font-semibold sm:flex-row sm:gap-3 sm:text-right sm:text-2xl">{h.name}<Badge id={h.id} size={52} /></span>
             <span className="text-xl font-light">v</span>
             <span className="flex flex-col items-center gap-1 text-center text-lg leading-tight font-semibold sm:flex-row sm:gap-3 sm:text-left sm:text-2xl"><Badge id={a.id} size={52} />{a.name}</span>
           </div>
           <dl className="mx-auto grid max-w-5xl grid-cols-3 gap-2 pt-3 text-center text-sm leading-snug sm:gap-4 sm:text-lg">
-            <div><dt className="opacity-75 sm:text-base">Ground</dt><dd>{h.ground}</dd></div>
+            <div><dt className="opacity-75 sm:text-base">Ground</dt><dd>{m.ground ?? h.ground}</dd></div>
             <div><dt className="opacity-75 sm:text-base">Kick-off</dt><dd>{longDate(m.date)}, {m.time}</dd></div>
             <div><dt className="opacity-75 sm:text-base">Weather</dt><dd>{sky.sky}, {sky.temp}°C</dd></div>
           </dl>
@@ -139,7 +141,7 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
           {/* The old management-game commentary bar, in the attacking side's colours. */}
           <p aria-live="off" className={`mt-3 truncate rounded-md border-2 border-white/70 px-2 py-2.5 text-center text-base font-semibold sm:px-4 sm:text-xl short:mt-2 short:py-1 short:text-base ${flash?.kind === 'goal' ? 'goal-bar' : ''}`}
             style={{ background: over ? '#0a2269' : bar, color: event && !over && lightish(bar) ? '#111' : '#fff' }}>
-            {over ? `Full time: ${h.short} ${score.home}, ${a.short} ${score.away}` : text}
+            {over ? (m.pens ? `${clubs.get(tieWinner(game, round, m))!.short} win ${Math.max(...m.pens)}-${Math.min(...m.pens)} on penalties` : `Full time: ${h.short} ${score.home}, ${a.short} ${score.away}`) : text}
           </p>
         </div>
         <aside className="flex flex-1 flex-col gap-3 landscape:min-w-56">
@@ -179,9 +181,9 @@ function Sheet({ club, line, kit }: { club: string; line: LineUp; kit: string })
     <section>
       <h2 className="text-lg font-semibold text-primary sm:text-xl">Starting line-up <span className="inline-block font-normal">{line.shape}</span></h2>
       <p className="border-b border-base-300 pb-1.5 text-base sm:text-lg">Manager: {clubs.get(club)!.manager}</p>
-      <ul>{line.eleven.map((p, i) => row(p.full, i + 1))}</ul>
+      <ul>{line.eleven.map((p, i) => row(p.full, shirt(line, p, i + 1)))}</ul>
       <h3 className="pt-3 text-lg font-semibold text-primary">Substitutes</h3>
-      <ul className="gap-x-6 lg:columns-2">{line.subs.map((p, i) => row(p.full, i + 12, true))}</ul>
+      <ul className="gap-x-6 lg:columns-2">{line.subs.map((p, i) => row(p.full, shirt(line, p, i + 12), true))}</ul>
     </section>
   );
 }

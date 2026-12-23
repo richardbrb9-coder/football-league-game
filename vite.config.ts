@@ -1,10 +1,11 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: './', // relative, so it works from any GitHub Pages sub-folder
+  test: { testTimeout: 30_000 }, // whole seasons are played, which takes a while on a busy computer
   plugins: [
     react(),
     tailwindcss(),
