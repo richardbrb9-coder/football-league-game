@@ -1,0 +1,9 @@
+# Football League
+
+A simulated football league game for tablets, for family use only. Follow a team from August to May, simulate each round in 16 seconds, and carry on season after season. Installs from the browser and works offline. The game is saved on the device.
+
+- `npm run dev` starts it locally
+- `npm test` checks the fixtures, calendar and results
+- `npm run build` then `node scripts/check.mjs` plays the built game in Chrome at tablet size
+
+Clubs live in `src/engine/clubs.ts`, in a `League` object so more leagues can be added. Pushing to `main` publishes to GitHub Pages.

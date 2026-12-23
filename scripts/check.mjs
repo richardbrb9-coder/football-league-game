@@ -1,0 +1,72 @@
+// Plays the built game in a real browser at Android tablet size. Run after `npm run build`.
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import assert from 'node:assert/strict';
+const out = process.argv[2] ?? '/tmp/shots';
+const server = await preview({ preview: { port: 4179 } });
+const browser = await chromium.launch({ channel: process.env.CHROME ? undefined : 'chrome', executablePath: process.env.CHROME });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, serviceWorkers: 'allow' });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+const shot = async (n) => { await page.waitForTimeout(250); await page.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 80 }); };
+const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('football-league-game')));
+const tab = (t) => page.getByRole('navigation').getByRole('button', { name: t }).tap();
+await page.goto('http://localhost:4179/');
+await shot('1-pick');
+await page.getByRole('button', { name: 'Ipswich' }).tap();
+await shot('2-fixtures');
+await page.evaluate(() => navigator.serviceWorker.ready);
+
+// Close part-way through a round, reopen with no connection, and carry on.
+await page.getByRole('button', { name: 'Play matchday 1' }).tap();
+const t0 = Date.now();
+await page.waitForTimeout(8000);
+await shot('3-live');
+const colours = await page.evaluate(() => {
+  const c = (s) => { const e = document.querySelector(s); return e && getComputedStyle(e).color; };
+  return { live: c('li .text-black'), done: c('li .text-accent') };
+});
+console.log('score colours', colours);
+const mid = await saved();
+await ctx.setOffline(true);
+await page.reload();
+await page.getByRole('button', { name: 'Resume round' }).tap();
+const t1 = Date.now();
+await page.getByRole('button', { name: 'Play matchday 2' }).waitFor({ timeout: 20000 });
+console.log('offline resume: seconds before + after =', mid.live, (Date.now() - t1) / 1000);
+const done = await saved();
+assert.deepEqual(done.rounds[0], mid.rounds[0], 'results changed after reopening');
+assert.equal(done.round, 1);
+await shot('4-done');
+// A whole round, timed.
+const t2 = Date.now();
+await page.getByRole('button', { name: 'Play matchday 2' }).tap();
+await page.getByRole('button', { name: 'Play matchday 3' }).waitFor({ timeout: 20000 });
+const secs = (Date.now() - t2) / 1000;
+console.log('full round seconds', secs);
+assert.ok(secs > 15.5 && secs < 17);
+await tab('Table'); await shot('5-table');
+await tab('My Team'); await shot('6-team');
+await page.setViewportSize({ width: 800, height: 1280 });
+await shot('7-team-portrait');
+await tab('Scores'); await shot('8-scores-portrait');
+await tab('Table'); await shot('9-table-portrait');
+const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+assert.ok(!wide, 'page scrolls sideways');
+// Jump to the last round to see the season end and the next one start.
+await page.evaluate(() => { const k = 'football-league-game'; const g = JSON.parse(localStorage.getItem(k));
+  g.rounds.forEach((r, i) => i < 37 && r.forEach((m) => (m.goals ??= m.home < m.away ? [{ minute: 5, side: 'home' }] : [])));
+  g.round = 37; g.live = null; localStorage.setItem(k, JSON.stringify(g)); location.hash = 'scores'; location.reload(); });
+await page.getByRole('button', { name: 'Play matchday 38' }).tap();
+await page.getByText('are champions!').waitFor({ timeout: 20000 });
+await shot('10-champions');
+await page.getByRole('button', { name: 'Start next season' }).tap();
+await page.getByRole('button', { name: 'Play matchday 1' }).waitFor();
+await tab('More'); await shot('11-more');
+const text = await page.locator('body').innerText();
+assert.ok(!/20\d\d/.test(text), 'a year is shown');
+assert.deepEqual(errors, []);
+console.log('all checks passed');
+await browser.close(); await server.close();

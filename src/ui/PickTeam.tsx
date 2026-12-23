@@ -1,0 +1,21 @@
+import { league } from '../store';
+import { Badge } from './bits';
+
+export function PickTeam({ current, pick, cancel }: { current?: string; pick: (id: string) => void; cancel?: () => void }) {
+  return (
+    <main className="sky min-h-full px-4 py-8 text-white">
+      <div className="mx-auto max-w-4xl">
+        <h1 className="text-center text-4xl font-semibold">Which team do you follow?</h1>
+        <p className="py-3 text-center text-lg opacity-85">You can change your mind at any time.</p>
+        <div className="grid grid-cols-2 gap-3 pt-3 sm:grid-cols-4 lg:grid-cols-5">
+          {league.clubs.map((c) => (
+            <button key={c.id} onClick={() => pick(c.id)} className={`flex flex-col items-center gap-2 rounded-lg border p-4 text-lg active:bg-white/20 ${c.id === current ? 'border-white bg-white/15' : 'border-white/25 bg-white/5'}`}>
+              <Badge id={c.id} size={48} />{c.short}
+            </button>
+          ))}
+        </div>
+        {cancel && <div className="pt-6 text-center"><button className="btn btn-lg border-white bg-transparent text-white" onClick={cancel}>Back</button></div>}
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,50 @@
+import { Game, table, view } from '../engine/season';
+import { clubs, league } from '../store';
+import { Badge, dayMonth, Heading, longDate, weekday } from './bits';
+import { Form } from './Table';
+
+const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+
+export function MyTeam({ game, change, open }: { game: Game; change: () => void; open: (round: number) => void }) {
+  const club = clubs.get(game.followed)!;
+  const rows = table(game, league);
+  const pos = rows.findIndex((r) => r.club === club.id);
+  const row = rows[pos];
+  const mine = game.rounds.map((ms, i) => ({ i, m: ms.find((m) => m.home === club.id || m.away === club.id)! }));
+  const next = mine[game.round];
+  return (
+    <>
+      <section className="sky px-4 py-4 text-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-4">
+          <Badge id={club.id} size={76} />
+          <div className="flex-1"><h2 className="text-3xl font-semibold">{club.name}</h2><p className="text-lg opacity-85">{club.ground}</p></div>
+          {row.played > 0 && <div className="flex items-center gap-6"><p className="text-xl"><b className="text-3xl">{ordinal(pos + 1)}</b> with {row.points} points</p><Form list={row.form} /></div>}
+          <button className="btn border-white bg-transparent text-white" onClick={change}>Change team</button>
+        </div>
+      </section>
+      <section className="mx-auto max-w-5xl px-4 pb-6">
+        {next && <p className="pt-5 text-center text-lg">Next: <b>{clubs.get(next.m.home === club.id ? next.m.away : next.m.home)!.name}</b> {next.m.home === club.id ? 'at home' : 'away'}, {longDate(next.m.date)} at {next.m.time}</p>}
+        <Heading>Season fixtures</Heading>
+        <ul className="gap-x-8 md:columns-2">
+          {mine.map(({ i, m }) => {
+            const home = m.home === club.id;
+            const other = home ? m.away : m.home;
+            const v = view(game, i, m);
+            const [us, them] = home ? [v.home, v.away] : [v.away, v.home];
+            return (
+              <li key={i} className="break-inside-avoid">
+                <button onClick={() => open(i)} className="flex w-full items-center gap-3 border-b border-base-300 py-2 text-left text-lg">
+                  <span className="w-28 text-base opacity-80">{weekday(m.date)} {dayMonth(m.date)}</span>
+                  <Badge id={other} size={26} />
+                  <span className="flex-1 truncate">{clubs.get(other)!.short} <span className="text-base opacity-75">({home ? 'H' : 'A'})</span></span>
+                  {v.status === 'fixture' ? <span className="text-base opacity-80">{m.time}</span>
+                    : <span className={`font-bold tabular-nums ${v.status === 'live' ? 'text-black' : 'text-accent'}`}>{v.status === 'done' && (us > them ? 'W ' : us < them ? 'L ' : 'D ')}{v.home} - {v.away}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </>
+  );
+}

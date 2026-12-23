@@ -1,0 +1,86 @@
+import { useEffect, useRef } from 'react';
+import { Game, Match, table, view } from '../engine/season';
+import { clubs, league } from '../store';
+import { Badge, dayMonth, Heading, Score, weekday } from './bits';
+
+function Fixture({ game, round, m }: { game: Game; round: number; m: Match }) {
+  const mine = m.home === game.followed || m.away === game.followed;
+  return (
+    <li className={`flex h-16 items-center gap-2 rounded-lg border bg-white px-2 lg:gap-3 lg:px-3 ${mine ? 'border-primary ring-1 ring-primary' : 'border-base-300'}`}>
+      <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right text-base lg:gap-3 lg:text-lg font-medium"><span className="truncate">{clubs.get(m.home)!.short}</span><Badge id={m.home} size={28} /></span>
+      <Score m={m} v={view(game, round, m)} />
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-base font-medium lg:gap-3 lg:text-lg"><Badge id={m.away} size={28} /><span className="truncate">{clubs.get(m.away)!.short}</span></span>
+    </li>
+  );
+}
+
+export function DateStrip({ game, round, pick }: { game: Game; round: number; pick: (r: number) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = strip.current;
+    const on = el?.querySelector<HTMLElement>('[aria-current]');
+    if (el && on) el.scrollTo({ left: on.offsetLeft - el.clientWidth / 2 + on.clientWidth / 2, behavior: 'smooth' });
+  }, [round]);
+  const current = Math.min(game.round, game.rounds.length - 1);
+  return (
+    <div className="flex items-center gap-3 px-4 pb-3">
+      <button className="btn btn-sm h-11 border-0 bg-white px-5 text-base text-primary" onClick={() => pick(current)}>Now</button>
+      <div ref={strip} className="no-bar relative flex flex-1 overflow-x-auto [mask-image:linear-gradient(90deg,transparent,#000_8%_92%,transparent)]">
+        {game.rounds.map((ms, i) => (
+          <button key={i} onClick={() => pick(i)} aria-current={i === round || undefined}
+            className={`min-w-28 shrink-0 px-3 py-1 leading-tight text-white ${i === round ? 'font-bold' : 'font-light opacity-65'}`}>
+            <span className="block text-xl">{[...new Set(ms.map((m) => m.date))].map(weekday).filter((_, k, a) => k === 0 || k === a.length - 1).join('-')}</span>
+            <span className="text-base">{dayMonth(ms[0].date)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Scores({ game, round, playing, play, resume, startNext }:
+  { game: Game; round: number; playing: boolean; play: () => void; resume: () => void; startNext: () => void }) {
+  const matches = game.rounds[round];
+  const mine = matches.find((m) => m.home === game.followed || m.away === game.followed)!;
+  const over = game.round >= game.rounds.length;
+  const champion = over ? table(game, league)[0] : null;
+  return (
+    <>
+      <section className="sky px-4 py-4 text-white">
+        {champion ? (
+          <div className="mx-auto flex max-w-3xl flex-col items-center gap-3 py-4 text-center">
+            <Badge id={champion.club} size={72} />
+            <h2 className="text-3xl font-semibold">{clubs.get(champion.club)!.name} are champions!</h2>
+            <p className="text-lg opacity-85">{champion.points} points from 38 games</p>
+            <button className="btn btn-accent btn-lg" onClick={startNext}>Start next season</button>
+          </div>
+        ) : (
+          <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 sm:flex-row">
+            <div className="my-card flex w-full flex-1 items-center gap-4 px-5 py-3">
+              <span className="flex min-w-0 flex-1 flex-col gap-2 text-2xl font-light uppercase">
+                {[mine.home, mine.away].map((id) => <span key={id} className="flex items-center gap-3"><Badge id={id} /><span className="truncate">{clubs.get(id)!.short}</span></span>)}
+              </span>
+              <Score m={mine} v={view(game, round, mine)} />
+            </div>
+            <PlayButton {...{ game, playing, play, resume }} />
+          </div>
+        )}
+      </section>
+      <section className="mx-auto max-w-5xl px-4 pb-6">
+        <Heading>{league.name} <span className="font-light">Matchday {round + 1}</span></Heading>
+        <ul className="grid gap-2 pt-3 md:grid-cols-2">
+          {matches.map((m) => <Fixture key={m.home} game={game} round={round} m={m} />)}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function PlayButton({ game, playing, play, resume }: { game: Game; playing: boolean; play: () => void; resume: () => void }) {
+  const live = game.live !== null;
+  return (
+    <button className="btn btn-accent h-16 w-full text-xl sm:w-60 disabled:bg-white/20 disabled:text-white" disabled={live && playing} onClick={live ? resume : play}>
+      {live ? (playing ? 'Playing…' : 'Resume round') : `Play matchday ${game.round + 1}`}
+    </button>
+  );
+}

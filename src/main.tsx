@@ -1,0 +1,91 @@
+import { StrictMode, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+import { Game, kickOff, newGame, nextSeason, tick } from './engine/season';
+import { league, load, save } from './store';
+import { Icon } from './ui/bits';
+import { More } from './ui/More';
+import { MyTeam } from './ui/MyTeam';
+import { PickTeam } from './ui/PickTeam';
+import { DateStrip, Scores } from './ui/Scores';
+import { Table } from './ui/Table';
+
+const TABS = [['scores', 'Scores'], ['table', 'Table'], ['team', 'My Team'], ['more', 'More']] as const;
+type Tab = (typeof TABS)[number][0];
+const tabFromHash = (): Tab => TABS.find(([id]) => '#' + id === location.hash)?.[0] ?? 'scores';
+
+function App() {
+  const [game, setGame] = useState<Game | null>(load);
+  const [playing, setPlaying] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [tab, setTab] = useState<Tab>(tabFromHash);
+  const [round, setRound] = useState(() => Math.min(game?.round ?? 0, 37));
+  const [unsaved, setUnsaved] = useState(false);
+  const scroller = useRef<HTMLElement>(null);
+
+  // Tabs live in the address, so Android's back button moves between them.
+  useEffect(() => {
+    const on = () => setTab(tabFromHash());
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  useEffect(() => { scroller.current?.scrollTo(0, 0); }, [tab]);
+
+  // Save about once a second during a round, and at every other change.
+  const second = game?.live == null ? null : Math.floor(game.live);
+  const latest = useRef(game);
+  latest.current = game;
+  useEffect(() => { if (latest.current) setUnsaved(!save(latest.current)); },
+    [game?.round, game?.season, game?.seed, game?.followed, second]);
+
+  const live = game?.live != null;
+  useEffect(() => {
+    if (!playing || !live) return;
+    let before = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const dt = Math.min(0.25, Math.max(0, now - before) / 1000); // pauses if the app is put away
+      before = now;
+      setGame((g) => g && tick(g, dt));
+      frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing, live]);
+
+  const go = (t: Tab) => { location.hash = t; };
+  if (!game || picking) {
+    return <PickTeam current={game?.followed} cancel={game ? () => setPicking(false) : undefined}
+      pick={(id) => {
+        if (game) setGame({ ...game, followed: id });
+        else { setGame(newGame(league, id)); setRound(0); navigator.storage?.persist?.().catch(() => {}); }
+        setPicking(false);
+      }} />;
+  }
+  return (
+    <div className="flex h-full flex-col bg-base-200">
+      <header className="sky pt-[max(1rem,env(safe-area-inset-top))] text-white">
+        <h1 className="pb-3 text-center text-2xl font-light"><b className="font-bold">football</b> <span className="rounded-sm bg-white px-2 text-primary">league</span></h1>
+        {tab === 'scores' && <DateStrip game={game} round={round} pick={setRound} />}
+        {unsaved && <p role="alert" className="bg-accent py-2 text-center text-lg">This device isn't saving your game. Check that private browsing is off.</p>}
+      </header>
+      <main ref={scroller} className="flex-1 overflow-y-auto">
+        {tab === 'scores' && <Scores game={game} round={round} playing={playing}
+          play={() => { setRound(game.round); setGame(kickOff(game)); setPlaying(true); }}
+          resume={() => { setRound(game.round); setPlaying(true); }}
+          startNext={() => { setGame(nextSeason(game, league)); setRound(0); }} />}
+        {tab === 'table' && <Table game={game} />}
+        {tab === 'team' && <MyTeam game={game} change={() => setPicking(true)} open={(r) => { setRound(r); go('scores'); }} />}
+        {tab === 'more' && <More game={game} reset={() => { setPlaying(false); setGame(newGame(league, game.followed)); setRound(0); go('scores'); }} />}
+      </main>
+      <nav className="border-t border-base-300 bg-white pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex max-w-2xl justify-around p-1.5">
+          {TABS.map(([id, label]) => (
+            <button key={id} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined}
+              className={`flex w-28 flex-col items-center rounded-full py-1.5 text-sm font-semibold ${tab === id ? 'bg-base-300/70 text-primary' : 'text-neutral/80'}`}><Icon name={id} />{label}</button>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
