@@ -11,7 +11,7 @@ async function open(viewport) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('http://localhost:4180/');
-  await page.getByRole('button', { name: 'Arsenal' }).tap();
+  await page.getByRole('button', { name: 'Spurs' }).tap();
   return page;
 }
 const shot = (page, n) => page.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 80 });
@@ -19,7 +19,7 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('foo
 
 async function wholeMatch() {
   const page = await open({ width: 1280, height: 800 });
-  await page.getByRole('listitem').filter({ hasText: 'Arsenal' }).getByRole('button').tap();
+  await page.getByRole('listitem').filter({ hasText: 'Spurs' }).getByRole('button').tap();
   await page.waitForTimeout(200);
   await shot(page, 'w1-sheet');
   const t0 = Date.now();
@@ -36,7 +36,7 @@ async function wholeMatch() {
   console.log('watched for', (Date.now() - t0) / 1000, 'seconds; saw', [...seen].join(' '));
   assert.ok(Math.abs((Date.now() - t0) / 1000 - 30) < 1.5);
   const g = await saved(page);
-  const m = g.rounds[0].find((x) => x.home === 'ars' || x.away === 'ars');
+  const m = g.rounds[0].find((x) => x.home === 'tot' || x.away === 'tot');
   const want = ['home', 'away'].map((s) => m.goals.filter((x) => x.side === s).length).join(' - ');
   assert.ok((await page.locator('header').innerText()).includes(want), 'final score differs from the result');
   await shot(page, 'w4-ft');
@@ -44,7 +44,7 @@ async function wholeMatch() {
   await page.waitForTimeout(1200);
   await shot(page, 'w5-back');
   await page.getByRole('button', { name: 'Play matchday 2' }).waitFor({ timeout: 20000 });
-  await page.getByRole('listitem').filter({ hasText: 'Arsenal' }).getByRole('button').tap();
+  await page.getByRole('listitem').filter({ hasText: 'Spurs' }).getByRole('button').tap();
   await page.getByRole('button', { name: 'Watch again' }).tap();
   await page.waitForTimeout(1500);
   assert.equal((await saved(page)).round, 1, 'a replay changed the season');

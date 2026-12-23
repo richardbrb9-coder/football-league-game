@@ -94,7 +94,7 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
   const event = now.now ?? null;
   const bar = event ? kit[event.side] : '#0a2269';
   return (
-    <div className="flex h-full flex-col items-center overflow-y-auto bg-[#061541] text-white">
+    <div className="flex h-full flex-col items-center night overflow-y-auto bg-[#061541] text-white">
       <header className="sky grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-2">
         <span className="flex items-center justify-end gap-3 text-2xl font-semibold uppercase">{h.short}<Badge id={h.id} size={38} /></span>
         <span className={`rounded-md bg-white px-5 py-1 text-center leading-none ${over ? 'text-accent' : 'text-black'}`}>

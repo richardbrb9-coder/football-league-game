@@ -11,3 +11,5 @@ Clubs live in `src/engine/clubs.ts`, in a `League` object so more leagues can be
 ## Updating squads
 
 Download `https://fantasy.premierleague.com/api/bootstrap-static/` and `https://fantasy.premierleague.com/api/fixtures/`, then run `node scripts/import-squads.mjs bootstrap-static.json fixtures.json`. Managers are in `src/engine/clubs.ts`. Last updated 23 December 2026.
+
+Club badges are the property of their clubs and are here for private family use only.

@@ -1,5 +1,3 @@
-import { useId } from 'react';
-import { clubs } from '../store';
 import { Match, View } from '../engine/season';
 
 const at = (iso: string) => new Date(iso + 'T12:00:00Z');
@@ -11,25 +9,10 @@ export const weekday = fmt({ weekday: 'short' });
 export const dayMonth = fmt({ day: 'numeric', month: 'short' });
 export const longDate = (iso: string) => `${fmt({ weekday: 'long' })(iso)} ${fmt({ day: 'numeric', month: 'long' })(iso)}`;
 
+const BADGES = import.meta.glob<string>('../assets/badges/*.webp', { eager: true, import: 'default' });
+
 export function Badge({ id, size = 32 }: { id: string; size?: number }) {
-  const c = clubs.get(id)!;
-  const clip = useId();
-  const [main, second, ink] = c.colours;
-  return (
-    <svg viewBox="0 0 40 46" width={size} height={size * 1.15} className="shrink-0" aria-hidden>
-      <clipPath id={clip}><path d="M2 3h36v22c0 10-9 16-18 20C11 41 2 35 2 25z" /></clipPath>
-      <g clipPath={`url(#${clip})`}>
-        <rect width="40" height="46" fill={main} />
-        {c.pattern === 'stripes' && [8, 22, 36].map((x) => <rect key={x} x={x - 2} width="7" height="46" fill={second} />)}
-        {c.pattern === 'half' && <rect x="20" width="20" height="46" fill={second} />}
-        {c.pattern === 'sash' && <path d="M0 0h12l28 32v14h-8L0 10z" fill={second} />}
-        {c.pattern === 'sleeves' && <path d="M0 0h8v46H0zM32 0h8v46h-8z" fill={second} />}
-        <rect y="14" width="40" height="15" fill={ink === '#ffffff' ? '#0009' : '#fffd'} />
-        <text x="20" y="25.6" textAnchor="middle" fontSize="12" fontWeight="700" fill={ink === '#ffffff' ? '#fff' : ink}>{c.code}</text>
-      </g>
-      <path d="M2 3h36v22c0 10-9 16-18 20C11 41 2 35 2 25z" fill="none" stroke="#0a2269" strokeOpacity=".45" strokeWidth="1.5" />
-    </svg>
-  );
+  return <img src={BADGES[`../assets/badges/${id}.webp`]} alt="" width={size} height={size} className={`badge-${id} shrink-0`} draggable={false} />;
 }
 
 /** Kick-off time, or the score: black while in play, red once finished. */

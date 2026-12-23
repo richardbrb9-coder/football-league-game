@@ -31,6 +31,8 @@
 html, body, #root { height: 100%; }
 body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; user-select: none; }
 .sky { background: linear-gradient(#0f2f9c, #0a2269); }
+/* These two clubs use an all-white badge on dark backgrounds. */
+:is(.sky, .night) :is(.badge-tot, .badge-nfo) { filter: brightness(0) invert(1); }
 .rule { background: linear-gradient(90deg, transparent, #c9cad4 15% 85%, transparent); height: 1px; }
 .my-card { background: linear-gradient(168deg, #1d3c9c 0 42%, #0d2577 42.3%, #071a52); border-inline: 0.5rem solid #3f57a4; }
 .no-bar { scrollbar-width: none; }
