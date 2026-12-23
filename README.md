@@ -22,6 +22,6 @@ Every other club's squad, shirt numbers and manager come from its English Wikipe
 
 35 clubs from other countries fill the European places. They are the ones who reached the group or league phase of the two competitions most often in the ten seasons from 2016 to 2026, leaving out Russian clubs, who have been banned since 2022.
 
-`node scripts/badges.mjs <folder>` turns original logo files into the small badges the game uses. Club and league badges are the property of their owners and are here for private family use only.
+Badge pictures come from Wikipedia, 1000logos.net and football-logos.cc. `node scripts/badges.mjs <folder>` turns original logo files into the small badges the game uses. Club and league badges are the property of their owners and are here for private family use only.
 
 Crowd cheers and ambience are edited from [Free Crowd Cheering Sounds](https://opengameart.org/content/free-crowd-cheering-sounds) by Gregor Quendel, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The oohs, ahhs, boos and whistles were synthesised for this game.
