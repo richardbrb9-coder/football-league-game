@@ -6,16 +6,17 @@ import { startWatching, watchTick, kickOff, lineUps, scorers, newGame, nextSeaso
 
 const day = (d: string) => new Date(d).getUTCDay();
 const playRound = (g: Game) => tick(kickOff(g), ROUND_SECONDS);
-const playSeason = (g: Game) => { while (g.round < 38) g = playRound(g); return g; };
+const playSeason = (g: Game) => { while (g.round < g.rounds.length) g = playRound(g); return g; };
+const leagueRounds = (g: Game) => g.rounds.filter((_, i) => !g.stages![i]);
 
 describe('fixtures and calendar', () => {
   it('is a fair double round robin across many seeds and years', () => {
     let g = newGame(L, 'ips', 1);
     for (let s = 0; s < 12; s++, g = nextSeason(g, L, s * 31 + 5)) {
-      expect(g.rounds).toHaveLength(38);
+      expect(leagueRounds(g)).toHaveLength(38);
       const seen = new Set<string>();
       const venues: Record<string, string> = {};
-      for (const round of g.rounds) {
+      for (const round of leagueRounds(g)) {
         expect(round).toHaveLength(10);
         expect(new Set(round.flatMap((m) => [m.home, m.away])).size).toBe(20);
         for (const m of round) {
@@ -32,11 +33,11 @@ describe('fixtures and calendar', () => {
   it('runs August to May over 2-3 days a round, with no Christmas games and time to rest', () => {
     let g = newGame(L, 'ips', 2);
     for (let s = 0; s < 14; s++, g = nextSeason(g, L, s)) {
-      const all = g.rounds.flat();
+      const all = leagueRounds(g).flat();
       expect(all[0].date.slice(5, 7)).toBe('08');
       expect(all.at(-1)!.date.slice(5, 7)).toBe('05');
       expect(day(all.at(-1)!.date)).toBe(0);
-      g.rounds.slice(0, 37).forEach((r) => {
+      leagueRounds(g).slice(0, 37).forEach((r) => {
         const days = new Set(r.map((m) => m.date)).size;
         expect(days).toBeGreaterThanOrEqual(2);
         expect(days).toBeLessThanOrEqual(3);
@@ -77,7 +78,7 @@ describe('believable results', () => {
       const g = playSeason(newGame(L, 'ips', s * 101 + 9));
       const w = table(g, L)[0].club;
       first[w] = (first[w] ?? 0) + 1;
-      for (const m of g.rounds.flat()) {
+      for (const m of leagueRounds(g).flat()) {
         const h = m.goals!.filter((x) => x.side === 'home').length, a = m.goals!.length - h;
         goals += h + a; if (h > a) homeWins++; if (h === a) draws++;
       }
@@ -118,7 +119,7 @@ describe('squads', () => {
       expect([...line.eleven, ...line.subs].map((p) => p.id)).toContain(goal.who);
       expect(player(goal.who!)!.pos).not.toBe('GK');
     })));
-    expect(scorers(g).reduce((n, s) => n + s.goals, 0)).toBe(goals);
+    expect(scorers(g, 'all').reduce((n, s) => n + s.goals, 0)).toBe(goals);
   });
 });
 

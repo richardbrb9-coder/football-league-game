@@ -31,6 +31,8 @@ async function visit(name, viewport) {
   };
   const tab = (t) => page.getByRole('navigation').getByRole('button', { name: t }).tap();
   await page.goto('http://localhost:4181/');
+  await look('league');
+  await page.getByRole('button', { name: 'Premier League' }).tap();
   await look('pick');
   await page.getByRole('button', { name: 'Bournemouth' }).tap();
   await look('scores');

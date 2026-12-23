@@ -1,3 +1,4 @@
+import { CALENDARS, Calendar } from './calendar';
 export interface Club {
   id: string; name: string; short: string; code: string; ground: string;
   /** shirt colours: main, then the one used if the other team looks alike */
@@ -5,16 +6,25 @@ export interface Club {
   manager: string;
   /** small lift or drag from the manager, judged from their record: -0.06 to +0.08 */
   touch: number;
+  /** strength at the start of a new game. Premier League clubs have theirs worked out from the squad data. */
+  start?: number;
 }
-export interface League { id: string; name: string; clubs: Club[]; rivals: [string, string][] }
+export interface League {
+  id: string; name: string; country: string; clubs: Club[]; rivals: [string, string][]; calendar: Calendar;
+  /** the usual strength of its clubs, on the scale where the Premier League is 0.15 */
+  level: number;
+}
 
-const c = (id: string, name: string, short: string, code: string, ground: string,
-  colours: [string, string], manager: string, touch: number): Club =>
-  ({ id, name, short, code, ground, colours, manager, touch });
+export const c = (id: string, name: string, short: string, code: string, ground: string,
+  colours: [string, string], manager: string, touch: number, start?: number): Club =>
+  ({ id, name, short, code, ground, colours, manager, touch, start });
 
 export const PREMIER_LEAGUE: League = {
   id: 'eng-1',
   name: 'Premier League',
+  country: 'England',
+  calendar: CALENDARS.england,
+  level: 0.15,
   // Pairs that should not both be at home in the same round.
   rivals: [['mun', 'mci'], ['liv', 'eve'], ['ars', 'tot'], ['che', 'ful']],
   clubs: [

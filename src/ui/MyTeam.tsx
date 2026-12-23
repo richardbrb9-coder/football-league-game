@@ -1,17 +1,28 @@
-import { Game, table, view } from '../engine/season';
-import { clubs, league } from '../store';
-import { Badge, dayMonth, Heading, longDate, weekday } from './bits';
+import { CUPS, STAGES } from '../engine/europe';
+import { cupTable, Game, table, tieWinner, view } from '../engine/season';
+import { clubs, leagueOf } from '../store';
+import { Badge, dayMonth, Heading, LeagueBadge, longDate, weekday } from './bits';
 import { Form } from './Table';
 
 const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
 export function MyTeam({ game, change, squad, open }: { game: Game; change: () => void; squad: () => void; open: (round: number) => void }) {
   const club = clubs.get(game.followed)!;
-  const rows = table(game, league);
+  const rows = table(game, leagueOf(game));
   const pos = rows.findIndex((r) => r.club === club.id);
   const row = rows[pos];
-  const mine = game.rounds.map((ms, i) => ({ i, m: ms.find((m) => m.home === club.id || m.away === club.id)! }));
-  const next = mine[game.round];
+  const mine = game.rounds.map((ms, i) => ({ i, m: ms.find((m) => m.home === club.id || m.away === club.id)! })).filter((x) => x.m);
+  const next = mine.find((x) => x.i >= game.round);
+  const cup = (['cl', 'el'] as const).find((x) => game.cups?.[x].includes(club.id));
+  const cupPlace = cup ? cupTable(game, cup).findIndex((r) => r.club === club.id) + 1 : 0;
+  const cupStarted = !!cup && mine.some(({ i, m }) => m.cup && view(game, i, m).status !== 'fixture');
+  const last = mine.filter((x) => x.m.cup).at(-1);
+  const stage = last && game.stages?.[last.i];
+  const finished = !!last && view(game, last.i, last.m).status === 'done';
+  const cupNews = !stage ? '' : stage.key === 'lp'
+    ? (finished && game.round > last.i ? `finished ${ordinal(cupPlace)} of 36 and went out` : cupStarted ? `${ordinal(cupPlace)} of 36 in the league phase` : 'in the league phase')
+    : !finished ? `in the ${STAGES[stage.key].toLowerCase()}`
+    : tieWinner(game, last.i, last.m) === club.id ? 'winners!' : `went out in the ${STAGES[stage.key].toLowerCase()}`;
   return (
     <>
       <section className="sky px-4 py-4 text-white">
@@ -24,7 +35,8 @@ export function MyTeam({ game, change, squad, open }: { game: Game; change: () =
         </div>
       </section>
       <section className="mx-auto max-w-5xl px-4 pb-6">
-        {next && <p className="pt-5 text-center text-lg">Next: <b>{clubs.get(next.m.home === club.id ? next.m.away : next.m.home)!.name}</b> {next.m.home === club.id ? 'at home' : 'away'}, {longDate(next.m.date)} at {next.m.time}</p>}
+        {next && <p className="pt-5 text-center text-lg">Next: <b>{clubs.get(next.m.home === club.id ? next.m.away : next.m.home)!.name}</b> {next.m.ground ? 'in the final' : next.m.home === club.id ? 'at home' : 'away'}{next.m.cup && !next.m.ground ? ` in the ${CUPS[next.m.cup].name}` : ''}, {longDate(next.m.date)} at {next.m.time}</p>}
+        {cup && <p className="flex items-center justify-center gap-2 pt-4 text-center text-lg"><LeagueBadge id={cup} size={34} /><span>{CUPS[cup].name}: {cupNews}</span></p>}
         <Heading>Season fixtures</Heading>
         <ul className="gap-x-8 md:columns-2">
           {mine.map(({ i, m }) => {
@@ -37,7 +49,8 @@ export function MyTeam({ game, change, squad, open }: { game: Game; change: () =
                 <button onClick={() => open(i)} className="flex w-full items-center gap-2 border-b sm:gap-3 border-base-300 py-2 text-left text-base sm:text-lg">
                   <span className="w-20 shrink-0 text-sm opacity-80 sm:w-28 sm:text-base">{weekday(m.date)} {dayMonth(m.date)}</span>
                   <Badge id={other} size={26} />
-                  <span className="min-w-0 flex-1 truncate">{clubs.get(other)!.short} <span className="text-sm opacity-75">({home ? 'H' : 'A'})</span></span>
+                  <span className="min-w-0 flex-1 truncate">{clubs.get(other)!.short} <span className="text-sm opacity-75">({m.ground ? 'N' : home ? 'H' : 'A'})</span></span>
+                  {m.cup && <LeagueBadge id={m.cup} size={22} />}
                   {v.status === 'fixture' ? <span className="text-base opacity-80">{m.time}</span>
                     : <span className={`font-bold tabular-nums ${v.status === 'live' ? 'text-black' : 'text-accent'}`}>{v.status === 'done' && (us > them ? 'W ' : us < them ? 'L ' : 'D ')}{v.home} - {v.away}</span>}
                 </button>

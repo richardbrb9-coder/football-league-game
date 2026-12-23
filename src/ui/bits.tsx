@@ -15,6 +15,13 @@ export function Badge({ id, size = 32 }: { id: string; size?: number }) {
   return <img src={BADGES[`../assets/badges/${id}.webp`]} alt="" width={size} height={size} className={`badge-${id} shrink-0`} draggable={false} />;
 }
 
+const LEAGUE_BADGES = import.meta.glob<string>('../assets/leagues/*.webp', { eager: true, import: 'default' });
+
+/** Logo of a league, or of the Champions League ('cl') or Europa League ('el'). */
+export function LeagueBadge({ id, size = 32 }: { id: string; size?: number }) {
+  return <img src={LEAGUE_BADGES[`../assets/leagues/${id}.webp`]} alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} draggable={false} />;
+}
+
 /** Kick-off time, or the score: black while in play, red once finished. */
 export function Score({ m, v }: { m: Match; v: View }) {
   if (v.status === 'fixture') {
@@ -25,7 +32,7 @@ export function Score({ m, v }: { m: Match; v: View }) {
     <span key={live ? v.home + v.away : 'done'}
       className={`w-16 shrink-0 sm:w-18 rounded-md lg:w-24 bg-white py-1 text-center leading-none ${live ? 'text-black' : 'text-accent'} ${live && v.lastGoal ? 'goal' : ''}`}>
       <span className="block text-xl font-bold tabular-nums">{v.home} - {v.away}</span>
-      <span className="text-sm font-medium tabular-nums">{live ? `${v.minute}'` : 'FT'}</span>
+      <span className="text-sm font-medium tabular-nums">{live ? `${v.minute}'` : m.pens ? `${m.pens[0]}-${m.pens[1]} pens` : 'FT'}</span>
     </span>
   );
 }

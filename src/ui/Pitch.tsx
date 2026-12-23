@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import { rng } from '../engine/rng';
-import { LineUp, Player } from '../engine/squads';
+import { LineUp, Player, shirt } from '../engine/squads';
 import { Highlight, playback, WATCH_SECONDS } from '../engine/watch';
 import { clubs } from '../store';
 
@@ -35,6 +35,10 @@ function others(kit: Record<Side, string>): { ref: string; home: string; away: s
 
 function spots(shape: string): [number, number][] {
   const wide = [0.13, 0.38, 0.62, 0.87];
+  if (shape === '4-3-3') {
+    return [[0.035, 0.5], ...wide.map((y): [number, number] => [y > 0.3 && y < 0.7 ? 0.17 : 0.21, y]),
+      [0.42, 0.24], [0.36, 0.5], [0.42, 0.76], [0.66, 0.16], [0.66, 0.84], [0.72, 0.5]];
+  }
   const mid: [number, number][] = shape.startsWith('4-4')
     ? wide.map((y): [number, number] => [0.45, y])
     : [[0.36, 0.36], [0.36, 0.64], [0.56, 0.16], [0.54, 0.5], [0.56, 0.84]];
@@ -46,6 +50,7 @@ function spots(shape: string): [number, number][] {
 class Play {
   dots: Record<Side, Dot[]>;
   subs: Record<Side, Player[]>;
+  lines: Record<Side, LineUp>;
   ball = { x: W / 2, y: H / 2 };
   ref = { x: W / 2 - 6, y: H / 2 + 9 };
   /** seconds since the final whistle */
@@ -64,10 +69,11 @@ class Play {
     const make = (l: LineUp, side: Side) => l.eleven.map((p, i): Dot => {
       const [a, b] = spots(l.shape)[i];
       const bx = side === 'home' ? a : 1 - a, by = side === 'home' ? b : 1 - b;
-      return { p, no: i + 1, bx, by, x: (0.5 + (bx - 0.5) * 0.9) * W, y: by * H };
+      return { p, no: shirt(l, p, i + 1), bx, by, x: (0.5 + (bx - 0.5) * 0.9) * W, y: by * H };
     });
     this.dots = { home: make(home, 'home'), away: make(away, 'away') };
     this.subs = { home: [...home.subs], away: [...away.subs] };
+    this.lines = { home, away };
     this.holder = this.dots.home.at(-1)!;
   }
   ahead(side: Side) { return side === 'home' ? 1 : -1; }
@@ -84,7 +90,7 @@ class Play {
     const off = [...team].reverse().find((d) => d.p.pos === sub.pos && !later.has(d.p.id)) ?? team.at(-1)!;
     this.subs[side].splice(i, 1);
     off.p = sub;
-    off.no = 12 + i;
+    off.no = shirt(this.lines[side], sub, 12 + i);
     return off;
   }
   kick(to: Dot | null, tx: number, ty: number, seconds: number) {

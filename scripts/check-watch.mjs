@@ -17,6 +17,7 @@ async function open(viewport) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('http://localhost:4180/');
+  await page.getByRole('button', { name: 'Premier League' }).tap();
   await page.getByRole('button', { name: 'Spurs' }).tap();
   return page;
 }
