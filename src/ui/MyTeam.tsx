@@ -34,10 +34,10 @@ export function MyTeam({ game, change, squad, open }: { game: Game; change: () =
             const [us, them] = home ? [v.home, v.away] : [v.away, v.home];
             return (
               <li key={i} className="break-inside-avoid">
-                <button onClick={() => open(i)} className="flex w-full items-center gap-3 border-b border-base-300 py-2 text-left text-lg">
-                  <span className="w-28 text-base opacity-80">{weekday(m.date)} {dayMonth(m.date)}</span>
+                <button onClick={() => open(i)} className="flex w-full items-center gap-2 border-b sm:gap-3 border-base-300 py-2 text-left text-base sm:text-lg">
+                  <span className="w-20 shrink-0 text-sm opacity-80 sm:w-28 sm:text-base">{weekday(m.date)} {dayMonth(m.date)}</span>
                   <Badge id={other} size={26} />
-                  <span className="flex-1 truncate">{clubs.get(other)!.short} <span className="text-base opacity-75">({home ? 'H' : 'A'})</span></span>
+                  <span className="min-w-0 flex-1 truncate">{clubs.get(other)!.short} <span className="text-sm opacity-75">({home ? 'H' : 'A'})</span></span>
                   {v.status === 'fixture' ? <span className="text-base opacity-80">{m.time}</span>
                     : <span className={`font-bold tabular-nums ${v.status === 'live' ? 'text-black' : 'text-accent'}`}>{v.status === 'done' && (us > them ? 'W ' : us < them ? 'L ' : 'D ')}{v.home} - {v.away}</span>}
                 </button>

@@ -16,12 +16,12 @@ export function Club({ game, id, close, follow }: { game: Game; id: string; clos
   return (
     <dialog ref={ref} className="modal" onClose={close}>
       <div className="modal-box flex max-h-[88dvh] max-w-3xl flex-col p-0">
-        <header className="sky flex items-center gap-5 p-5 text-white">
-          <Badge id={id} size={60} />
-          <div className="flex-1">
-            <h2 className="text-3xl font-semibold">{club.name}</h2>
-            <p className="text-lg opacity-90">Manager: {club.manager}</p>
-            <p className="text-lg opacity-90">{club.ground}{game.round > 0 && `, position ${place}`}</p>
+        <header className="sky flex items-center gap-3 p-3 text-white sm:gap-5 sm:p-5">
+          <Badge id={id} size={52} />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl leading-tight font-semibold sm:text-3xl">{club.name}</h2>
+            <p className="text-sm opacity-90 sm:text-lg">Manager: {club.manager}</p>
+            <p className="text-sm opacity-90 sm:text-lg">{club.ground}{game.round > 0 && `, position ${place}`}</p>
           </div>
           <div className="flex flex-col gap-2">
             {id !== game.followed && <button className="btn btn-accent" onClick={() => { follow(); ref.current?.close(); }}>Follow</button>}

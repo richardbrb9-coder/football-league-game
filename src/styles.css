@@ -26,8 +26,11 @@
   --depth: 0;
   --noise: 0;
 }
+/* Phones held sideways. */
+@custom-variant short (@media (max-height: 480px) and (orientation: landscape));
 @theme { --font-sans: 'Outfit Variable', system-ui, sans-serif; }
 
+:root { color-scheme: only light; }
 html, body, #root { height: 100%; }
 body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; user-select: none; }
 .sky { background: linear-gradient(#0f2f9c, #0a2269); }

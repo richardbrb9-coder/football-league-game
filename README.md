@@ -10,7 +10,7 @@ A simulated football league game for tablets, for family use only. Follow a team
 
 - `npm run dev` starts it locally
 - `npm test` checks the fixtures, calendar and results
-- `npm run build` then `node scripts/check.mjs` and `node scripts/check-watch.mjs` play the built game in Chrome at tablet size
+- `npm run build` then `node scripts/check.mjs`, `node scripts/check-watch.mjs` and `node scripts/check-phone.mjs` play the built game in Chrome at tablet and phone sizes
 
 Clubs live in `src/engine/clubs.ts`, in a `League` object so more leagues can be added. Pushing to `main` publishes to GitHub Pages.
 

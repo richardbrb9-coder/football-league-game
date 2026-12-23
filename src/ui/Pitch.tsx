@@ -160,6 +160,11 @@ class Play {
     const rx = this.ball.x - this.ahead(this.side) * 9, ry = this.ball.y + (this.ball.y > H / 2 ? -9 : 9);
     const rf = Math.hypot(rx - this.ref.x, ry - this.ref.y);
     if (rf > 1.5) { const m = Math.min(rf, 20 * Math.min(1, rf / 8) * dt); this.ref.x += ((rx - this.ref.x) / rf) * m; this.ref.y += ((ry - this.ref.y) / rf) * m; }
+    // Step clear of nearby players, so the dot is never hidden underneath one.
+    for (const d of [...this.dots.home, ...this.dots.away]) {
+      const gap = Math.hypot(this.ref.x - d.x, this.ref.y - d.y) || 0.01;
+      if (gap < 4.5) { const push = ((4.5 - gap) / gap) * Math.min(1, 8 * dt); this.ref.x += (this.ref.x - d.x) * push; this.ref.y += (this.ref.y - d.y) * push; }
+    }
 
     const dead = phase === 'shown';
     if (this.flight) {
@@ -308,7 +313,6 @@ export const Pitch = memo(function Pitch({ home, away, lines, script, clock, sky
         c.beginPath(); c.arc(play.ref.x, play.ref.y, 1.6, 0, 7); c.fill(); c.stroke();
         c.fillStyle = ink(extra.ref); c.font = '700 1.9px "Outfit Variable", sans-serif'; c.fillText('R', play.ref.x, play.ref.y + 0.68);
       };
-      drawRef();
       for (const side of ['away', 'home'] as const) for (const [i, d] of play.dots[side].entries()) {
         const fill = i ? kit[side] : extra[side];
         c.globalAlpha = shade(d.y);
@@ -317,6 +321,7 @@ export const Pitch = memo(function Pitch({ home, away, lines, script, clock, sky
         c.beginPath(); c.arc(d.x, d.y, 1.85, 0, 7); c.fill(); c.stroke();
         c.fillStyle = ink(fill); c.font = '700 2.1px "Outfit Variable", sans-serif'; c.fillText(String(d.no), d.x, d.y + 0.75);
       }
+      drawRef();
       c.globalAlpha = 1;
       const h = play.holder;
       c.font = '600 2.6px "Outfit Variable", sans-serif'; c.lineWidth = 0.7; c.strokeStyle = '#0a2269'; c.fillStyle = '#ffffff'; c.lineJoin = 'round';

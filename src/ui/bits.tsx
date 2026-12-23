@@ -18,12 +18,12 @@ export function Badge({ id, size = 32 }: { id: string; size?: number }) {
 /** Kick-off time, or the score: black while in play, red once finished. */
 export function Score({ m, v }: { m: Match; v: View }) {
   if (v.status === 'fixture') {
-    return <span className="w-18 shrink-0 text-center lg:w-24 text-base leading-tight opacity-80">{weekday(m.date)}<br />{m.time}</span>;
+    return <span className="w-16 shrink-0 sm:w-18 text-center lg:w-24 text-sm leading-tight opacity-80 sm:text-base">{weekday(m.date)}<br />{m.time}</span>;
   }
   const live = v.status === 'live';
   return (
     <span key={live ? v.home + v.away : 'done'}
-      className={`w-18 shrink-0 rounded-md lg:w-24 bg-white py-1 text-center leading-none ${live ? 'text-black' : 'text-accent'} ${live && v.lastGoal ? 'goal' : ''}`}>
+      className={`w-16 shrink-0 sm:w-18 rounded-md lg:w-24 bg-white py-1 text-center leading-none ${live ? 'text-black' : 'text-accent'} ${live && v.lastGoal ? 'goal' : ''}`}>
       <span className="block text-xl font-bold tabular-nums">{v.home} - {v.away}</span>
       <span className="text-sm font-medium tabular-nums">{live ? `${v.minute}'` : 'FT'}</span>
     </span>

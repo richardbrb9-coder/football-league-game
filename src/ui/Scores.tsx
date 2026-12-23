@@ -12,16 +12,16 @@ function Goals({ m, v, side }: { m: Match; v: View; side: Goal['side'] }) {
     const name = (g.who !== undefined && player(g.who)?.name) || 'Goal';
     by.set(name, [...(by.get(name) ?? []), g.minute]);
   }
-  return <span className="truncate text-base opacity-85">{[...by].map(([n, mins]) => `${n} ${mins.map((x) => x + "'").join(', ')}`).join('  ')}</span>;
+  return <span className="text-sm opacity-85 sm:text-base">{[...by].map(([n, mins]) => `${n} ${mins.map((x) => x + "'").join(', ')}`).join('  ')}</span>;
 }
 
 function Fixture({ game, round, m, watch }: { game: Game; round: number; m: Match; watch: (home: string) => void }) {
   const mine = m.home === game.followed || m.away === game.followed;
   return (
-    <li><button disabled={round > game.round} onClick={() => watch(m.home)} className={`flex h-16 w-full items-center gap-2 rounded-lg border bg-white px-2 enabled:active:bg-base-300 lg:gap-3 lg:px-3 ${mine ? 'border-primary ring-1 ring-primary' : 'border-base-300'}`}>
-      <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right text-base lg:gap-3 lg:text-lg font-medium"><span className="truncate">{clubs.get(m.home)!.short}</span><Badge id={m.home} size={28} /></span>
+    <li><button disabled={round > game.round} onClick={() => watch(m.home)} className={`flex h-16 w-full items-center gap-1.5 rounded-lg border bg-white px-2 enabled:active:bg-base-300 lg:gap-3 lg:px-3 ${mine ? 'border-primary ring-1 ring-primary' : 'border-base-300'}`}>
+      <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-right text-sm sm:gap-2 sm:text-base lg:gap-3 lg:text-lg font-medium"><span className="truncate">{clubs.get(m.home)!.short}</span><Badge id={m.home} size={26} /></span>
       <Score m={m} v={view(game, round, m)} />
-      <span className="flex min-w-0 flex-1 items-center gap-2 text-base font-medium lg:gap-3 lg:text-lg"><Badge id={m.away} size={28} /><span className="truncate">{clubs.get(m.away)!.short}</span></span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium sm:gap-2 sm:text-base lg:gap-3 lg:text-lg"><Badge id={m.away} size={26} /><span className="truncate">{clubs.get(m.away)!.short}</span></span>
     </button></li>
   );
 }
@@ -68,9 +68,9 @@ export function Scores({ game, round, playing, play, resume, startNext, watch }:
           </div>
         ) : (
           <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 sm:flex-row">
-            <div className="my-card flex w-full flex-1 items-center gap-4 px-5 py-3">
-              <span className="flex min-w-0 flex-1 flex-col gap-2 text-2xl font-light uppercase">
-                {(['home', 'away'] as const).map((side) => <span key={side} className="flex items-center gap-3"><Badge id={mine[side]} /><span>{clubs.get(mine[side])!.short}</span><span className="flex min-w-0 flex-1 normal-case"><Goals m={mine} v={view(game, round, mine)} side={side} /></span></span>)}
+            <div className="my-card flex w-full min-w-0 flex-1 items-center gap-3 px-3 py-3 sm:gap-4 sm:px-5">
+              <span className="flex min-w-0 flex-1 flex-col gap-2 text-xl font-light uppercase sm:text-2xl">
+                {(['home', 'away'] as const).map((side) => <span key={side} className="flex flex-wrap items-center gap-x-3 sm:flex-nowrap"><Badge id={mine[side]} /><span>{clubs.get(mine[side])!.short}</span><span className="flex min-w-0 basis-full pl-11 leading-tight normal-case sm:flex-1 sm:basis-auto sm:pl-0"><Goals m={mine} v={view(game, round, mine)} side={side} /></span></span>)}
               </span>
               <Score m={mine} v={view(game, round, mine)} />
             </div>
@@ -78,8 +78,8 @@ export function Scores({ game, round, playing, play, resume, startNext, watch }:
           </div>
         )}
       </section>
-      <section className="mx-auto max-w-5xl px-4 pb-6">
-        <Heading>{league.name} <span className="font-light">Matchday {round + 1}</span></Heading>
+      <section className="mx-auto max-w-5xl px-2 pb-6 sm:px-4">
+        <Heading>{league.name} <span className="inline-block font-light">Matchday {round + 1}</span></Heading>
         {round <= game.round && <p className="pt-2 text-center text-base">Tap a match to see the line-ups and watch it</p>}
         <ul className="grid gap-2 pt-2 md:grid-cols-2">
           {matches.map((m) => <Fixture key={m.home} game={game} round={round} m={m} watch={watch} />)}
