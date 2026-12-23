@@ -7,3 +7,7 @@ A simulated football league game for tablets, for family use only. Follow a team
 - `npm run build` then `node scripts/check.mjs` plays the built game in Chrome at tablet size
 
 Clubs live in `src/engine/clubs.ts`, in a `League` object so more leagues can be added. Pushing to `main` publishes to GitHub Pages.
+
+## Updating squads
+
+Download `https://fantasy.premierleague.com/api/bootstrap-static/` and `https://fantasy.premierleague.com/api/fixtures/`, then run `node scripts/import-squads.mjs bootstrap-static.json fixtures.json`. Managers are in `src/engine/clubs.ts`. Last updated 23 December 2026.

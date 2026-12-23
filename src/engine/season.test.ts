@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PREMIER_LEAGUE as L } from './clubs';
-import { kickOff, newGame, nextSeason, table, tick, view, Game, ROUND_SECONDS } from './season';
+import { lineUp, player, SQUADS } from './squads';
+import { kickOff, lineUps, scorers, newGame, nextSeason, table, tick, view, Game, ROUND_SECONDS } from './season';
 
 const day = (d: string) => new Date(d).getUTCDay();
 const playRound = (g: Game) => tick(kickOff(g), ROUND_SECONDS);
@@ -92,5 +93,30 @@ describe('believable results', () => {
     expect(goals / n).toBeLessThan(3.2);
     expect(((first.ars ?? 0) + (first.mci ?? 0) + (first.liv ?? 0)) / N).toBeGreaterThan(0.7);
     expect(later.size).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('squads', () => {
+  it('gives every club a legal line-up from its own squad, every time', () => {
+    for (const c of L.clubs) for (let s = 0; s < 60; s++) {
+      const { eleven, subs } = lineUp(c.id, s);
+      const ids = [...eleven, ...subs].map((p) => p.id);
+      expect(eleven).toHaveLength(11);
+      expect(eleven.filter((p) => p.pos === 'GK')).toHaveLength(1);
+      expect(subs).toHaveLength(9);
+      expect(new Set(ids).size).toBe(20);
+      expect(ids.every((id) => SQUADS[c.id].players.some((p) => p.id === id))).toBe(true);
+    }
+  });
+  it('credits every goal to someone in that match, and adds up', () => {
+    const g = playSeason(newGame(L, 'ips', 12));
+    let goals = 0;
+    g.rounds.forEach((ms, i) => ms.forEach((m) => m.goals!.forEach((goal) => {
+      goals++;
+      const line = lineUps(g, i, m)[goal.side];
+      expect([...line.eleven, ...line.subs].map((p) => p.id)).toContain(goal.who);
+      expect(player(goal.who!)!.pos).not.toBe('GK');
+    })));
+    expect(scorers(g).reduce((n, s) => n + s.goals, 0)).toBe(goals);
   });
 });

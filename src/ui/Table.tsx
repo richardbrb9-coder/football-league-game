@@ -1,8 +1,10 @@
-import { Game, table } from '../engine/season';
+import { Game, scorers, table } from '../engine/season';
+import { player } from '../engine/squads';
 import { clubs, league } from '../store';
 import { Badge, Heading } from './bits';
 
-export function Table({ game }: { game: Game }) {
+export function Table({ game, open }: { game: Game; open: (club: string) => void }) {
+  const top = scorers(game).slice(0, 10);
   return (
     <section className="mx-auto max-w-5xl px-4 pb-6">
       <Heading>{league.name}</Heading>
@@ -14,7 +16,7 @@ export function Table({ game }: { game: Game }) {
           {table(game, league).map((r, i) => (
             <tr key={r.club} className={`border-base-300 ${r.club === game.followed ? 'bg-primary/10 font-semibold' : ''}`}>
               <td className="py-2 text-right">{i + 1}</td>
-              <td className="py-2"><span className="flex items-center gap-3 uppercase"><Badge id={r.club} size={28} />{clubs.get(r.club)!.short}</span></td>
+              <td className="py-2"><button onClick={() => open(r.club)} className="flex w-full items-center gap-3 text-left uppercase"><Badge id={r.club} size={28} />{clubs.get(r.club)!.short}</button></td>
               {[r.played, r.won, r.drawn, r.lost, r.gf - r.ga].map((n, k) => <td key={k} className="px-2 py-2 text-center">{n}</td>)}
               <td className="px-2 py-2 text-center font-bold">{r.points}</td>
               <td className="hidden py-2 md:table-cell"><Form list={r.form} /></td>
@@ -22,6 +24,15 @@ export function Table({ game }: { game: Game }) {
           ))}
         </tbody>
       </table>
+      {top.length > 0 && <>
+        <Heading>Top scorers</Heading>
+        <ol className="gap-x-8 pt-2 md:columns-2">
+          {top.map((s) => (
+            <li key={s.player} className="flex break-inside-avoid items-center gap-3 border-b border-base-300 py-2 text-lg">
+              <Badge id={s.club} size={26} /><span className="flex-1">{player(s.player)?.full ?? 'Former player'}</span><b className="tabular-nums">{s.goals}</b>
+            </li>))}
+        </ol>
+      </>}
     </section>
   );
 }

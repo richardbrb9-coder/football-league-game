@@ -1,7 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { Game, Match, table, view } from '../engine/season';
+import { Game, Goal, Match, table, view, View } from '../engine/season';
+import { player } from '../engine/squads';
 import { clubs, league } from '../store';
 import { Badge, dayMonth, Heading, Score, weekday } from './bits';
+
+/** Goalscorers seen so far, grouped by player. */
+function Goals({ m, v, side }: { m: Match; v: View; side: Goal['side'] }) {
+  const by = new Map<string, number[]>();
+  for (const g of m.goals ?? []) {
+    if (g.side !== side || g.minute > v.minute || v.status === 'fixture') continue;
+    const name = (g.who !== undefined && player(g.who)?.name) || 'Goal';
+    by.set(name, [...(by.get(name) ?? []), g.minute]);
+  }
+  return <span className="truncate text-base opacity-85">{[...by].map(([n, mins]) => `${n} ${mins.map((x) => x + "'").join(', ')}`).join('  ')}</span>;
+}
 
 function Fixture({ game, round, m }: { game: Game; round: number; m: Match }) {
   const mine = m.home === game.followed || m.away === game.followed;
@@ -58,7 +70,7 @@ export function Scores({ game, round, playing, play, resume, startNext }:
           <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 sm:flex-row">
             <div className="my-card flex w-full flex-1 items-center gap-4 px-5 py-3">
               <span className="flex min-w-0 flex-1 flex-col gap-2 text-2xl font-light uppercase">
-                {[mine.home, mine.away].map((id) => <span key={id} className="flex items-center gap-3"><Badge id={id} /><span className="truncate">{clubs.get(id)!.short}</span></span>)}
+                {(['home', 'away'] as const).map((side) => <span key={side} className="flex items-center gap-3"><Badge id={mine[side]} /><span>{clubs.get(mine[side])!.short}</span><span className="flex min-w-0 flex-1 normal-case"><Goals m={mine} v={view(game, round, mine)} side={side} /></span></span>)}
               </span>
               <Score m={mine} v={view(game, round, mine)} />
             </div>

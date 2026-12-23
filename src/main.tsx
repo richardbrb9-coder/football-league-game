@@ -4,6 +4,7 @@ import './styles.css';
 import { Game, kickOff, newGame, nextSeason, tick } from './engine/season';
 import { league, load, save } from './store';
 import { Icon } from './ui/bits';
+import { Club } from './ui/Club';
 import { More } from './ui/More';
 import { MyTeam } from './ui/MyTeam';
 import { PickTeam } from './ui/PickTeam';
@@ -20,6 +21,7 @@ function App() {
   const [picking, setPicking] = useState(false);
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [round, setRound] = useState(() => Math.min(game?.round ?? 0, 37));
+  const [club, setClub] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState(false);
   const scroller = useRef<HTMLElement>(null);
 
@@ -72,10 +74,11 @@ function App() {
           play={() => { setRound(game.round); setGame(kickOff(game)); setPlaying(true); }}
           resume={() => { setRound(game.round); setPlaying(true); }}
           startNext={() => { setGame(nextSeason(game, league)); setRound(0); }} />}
-        {tab === 'table' && <Table game={game} />}
-        {tab === 'team' && <MyTeam game={game} change={() => setPicking(true)} open={(r) => { setRound(r); go('scores'); }} />}
+        {tab === 'table' && <Table game={game} open={setClub} />}
+        {tab === 'team' && <MyTeam game={game} squad={() => setClub(game.followed)} change={() => setPicking(true)} open={(r) => { setRound(r); go('scores'); }} />}
         {tab === 'more' && <More game={game} reset={() => { setPlaying(false); setGame(newGame(league, game.followed)); setRound(0); go('scores'); }} />}
       </main>
+      {club && <Club game={game} id={club} close={() => setClub(null)} follow={() => setGame({ ...game, followed: club })} />}
       <nav className="border-t border-base-300 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-2xl justify-around p-1.5">
           {TABS.map(([id, label]) => (

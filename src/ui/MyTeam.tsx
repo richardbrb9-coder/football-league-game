@@ -5,7 +5,7 @@ import { Form } from './Table';
 
 const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
-export function MyTeam({ game, change, open }: { game: Game; change: () => void; open: (round: number) => void }) {
+export function MyTeam({ game, change, squad, open }: { game: Game; change: () => void; squad: () => void; open: (round: number) => void }) {
   const club = clubs.get(game.followed)!;
   const rows = table(game, league);
   const pos = rows.findIndex((r) => r.club === club.id);
@@ -17,8 +17,9 @@ export function MyTeam({ game, change, open }: { game: Game; change: () => void;
       <section className="sky px-4 py-4 text-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-4">
           <Badge id={club.id} size={76} />
-          <div className="flex-1"><h2 className="text-3xl font-semibold">{club.name}</h2><p className="text-lg opacity-85">{club.ground}</p></div>
+          <div className="flex-1"><h2 className="text-3xl font-semibold">{club.name}</h2><p className="text-lg opacity-85">{club.ground}</p><p className="text-lg opacity-85">Manager: {club.manager}</p></div>
           {row.played > 0 && <div className="flex items-center gap-6"><p className="text-xl"><b className="text-3xl">{ordinal(pos + 1)}</b> with {row.points} points</p><Form list={row.form} /></div>}
+          <button className="btn border-0 bg-white text-primary" onClick={squad}>Squad</button>
           <button className="btn border-white bg-transparent text-white" onClick={change}>Change team</button>
         </div>
       </section>

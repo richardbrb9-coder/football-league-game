@@ -2,8 +2,9 @@ import { seasonSlots } from './calendar';
 import { League } from './clubs';
 import { doubleRoundRobin } from './fixtures';
 import { normal, poisson, rng, Rng } from './rng';
+import { LineUp, lineUp, scorer, startingRatings } from './squads';
 
-export interface Goal { minute: number; side: 'home' | 'away' }
+export interface Goal { minute: number; side: 'home' | 'away'; /** player id */ who?: number }
 export interface Match { home: string; away: string; date: string; time: string; goals: Goal[] | null }
 export interface Champion { season: number; club: string; points: number }
 export interface Game {
@@ -37,7 +38,7 @@ function buildRounds(league: League, year: number, r: Rng): Match[][] {
 export function newGame(league: League, followed: string, seed = newSeed()): Game {
   return {
     version: 1, league: league.id, season: 1, year: 2026, seed, followed,
-    ratings: Object.fromEntries(league.clubs.map((c) => [c.id, c.rating])),
+    ratings: startingRatings(Object.fromEntries(league.clubs.map((c) => [c.id, c.touch]))),
     rounds: buildRounds(league, 2026, rng(seed)), round: 0, live: null, history: [],
   };
 }
@@ -63,11 +64,17 @@ function form(game: Game): Record<string, number> {
   return Object.fromEntries(Object.keys(game.ratings).sort().map((id) => [id, normal(r) * 0.14]));
 }
 
-function playMatch(m: Match, strength: (id: string) => number, r: Rng): Match {
+/** Line-ups for a match. Worked out from the season's seed, so they never need saving. */
+export function lineUps(game: Game, round: number, m: Match): { home: LineUp; away: LineUp } {
+  const seed = (id: string) => game.seed + round * 7919 + [...id].reduce((n, ch) => n * 31 + ch.charCodeAt(0), 7);
+  return { home: lineUp(m.home, seed(m.home)), away: lineUp(m.away, seed(m.away)) };
+}
+
+function playMatch(m: Match, lines: { home: LineUp; away: LineUp }, season: number, strength: (id: string) => number, r: Rng): Match {
   const gap = strength(m.home) - strength(m.away);
   const goals: Goal[] = [];
   const add = (side: Goal['side'], mean: number) => {
-    for (let n = poisson(mean, r); n > 0; n--) goals.push({ side, minute: 1 + Math.floor(r() * 90) });
+    for (let n = poisson(mean, r); n > 0; n--) goals.push({ side, minute: 1 + Math.floor(r() * 90), who: scorer(lines[side], season, r) });
   };
   add('home', 1.5 * Math.exp(gap * 0.55));
   add('away', 1.2 * Math.exp(-gap * 0.55));
@@ -80,7 +87,7 @@ export function kickOff(game: Game): Game {
   const r = rng(game.seed + 7919 * (game.round + 1));
   const f = form(game);
   const strength = (id: string) => game.ratings[id] + f[id];
-  const rounds = game.rounds.map((ms, i) => (i === game.round ? ms.map((m) => playMatch(m, strength, r)) : ms));
+  const rounds = game.rounds.map((ms, i) => (i === game.round ? ms.map((m) => playMatch(m, lineUps(game, i, m), game.seed, strength, r)) : ms));
   return { ...game, rounds, live: 0 };
 }
 
@@ -111,6 +118,25 @@ export function view(game: Game, round: number, m: Match): View {
   const seen = m.goals.filter((g) => g.minute <= minute);
   const home = seen.filter((g) => g.side === 'home').length;
   return { status, minute, home, away: seen.length - home, lastGoal: seen.at(-1) ?? null };
+}
+
+export interface Scorer { player: number; club: string; goals: number }
+/** Top scorers this season, counting goals already seen in games in play. */
+export function scorers(game: Game): Scorer[] {
+  const tally = new Map<number, Scorer>();
+  for (let i = 0; i <= game.round && i < game.rounds.length; i++) {
+    for (const m of game.rounds[i]) {
+      const v = view(game, i, m);
+      if (v.status === 'fixture') continue;
+      for (const g of m.goals!) {
+        if (g.minute > v.minute || g.who === undefined) continue;
+        const s = tally.get(g.who) ?? { player: g.who, club: m[g.side], goals: 0 };
+        s.goals++;
+        tally.set(g.who, s);
+      }
+    }
+  }
+  return [...tally.values()].sort((a, b) => b.goals - a.goals);
 }
 
 export interface Row { club: string; played: number; won: number; drawn: number; lost: number; gf: number; ga: number; points: number; form: ('W' | 'D' | 'L')[] }

@@ -47,7 +47,8 @@ await page.getByRole('button', { name: 'Play matchday 3' }).waitFor({ timeout: 2
 const secs = (Date.now() - t2) / 1000;
 console.log('full round seconds', secs);
 assert.ok(secs > 15.5 && secs < 17);
-await tab('Table'); await shot('5-table');
+await tab('Table'); await shot('5-table'); await page.getByText('Top scorers').scrollIntoViewIfNeeded(); await shot('5b-scorers');
+await page.getByRole('button', { name: 'Liverpool' }).first().tap(); await shot('5c-club'); await page.getByRole('button', { name: 'Close' }).first().tap();
 await tab('My Team'); await shot('6-team');
 await page.setViewportSize({ width: 800, height: 1280 });
 await shot('7-team-portrait');
