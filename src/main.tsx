@@ -23,8 +23,8 @@ const lastRound = (g: Game | null) => (g ? Math.min(g.round, g.rounds.length - 1
 function App() {
   const [game, setGame] = useState<Game | null>(loadLast);
   const [playing, setPlaying] = useState(false);
-  /** the picking screens: the list of leagues, or the teams of one league */
-  const [picking, setPicking] = useState<'league' | { league: string } | null>(() => (game ? null : 'league'));
+  /** the picking screens: the list of leagues, or the teams of one league, for following or managing */
+  const [picking, setPicking] = useState<{ managing: boolean; league?: string } | null>(() => (game ? null : { managing: false }));
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [round, setRound] = useState(() => lastRound(game));
   const [match, setMatch] = useState<{ round: number; home: string } | null>(null);
@@ -45,7 +45,7 @@ function App() {
   const latest = useRef(game);
   latest.current = game;
   useEffect(() => { if (latest.current) setUnsaved(!save(latest.current)); },
-    [game?.league, game?.round, game?.season, game?.seed, game?.followed, second]);
+    [game?.league, game?.round, game?.season, game?.seed, game?.followed, game?.manage, second]);
 
   const live = game?.live != null;
   useEffect(() => {
@@ -63,21 +63,23 @@ function App() {
   const go = (t: Tab) => { location.hash = t; };
   const openGame = (g: Game) => { setPlaying(false); setGame(g); setRound(lastRound(g)); setPicking(null); };
   if (!game || picking) {
-    if (!picking || picking === 'league') {
-      return <PickLeague current={game?.league} cancel={game ? () => setPicking(null) : undefined}
+    const managing = !!picking?.managing;
+    const same = (id: string) => game?.league === id && !!game.manage === managing;
+    if (!picking?.league) {
+      return <PickLeague managing={managing} setManaging={(on) => setPicking({ managing: on })} current={game && same(game.league) ? game.league : undefined} cancel={game ? () => setPicking(null) : undefined}
         pick={(id) => {
-          const saved = id === game?.league ? game : load(id);
-          if (saved) openGame(saved); else setPicking({ league: id });
+          const saved = same(id) ? game : load(id, managing);
+          if (saved) { openGame(saved); location.hash = 'scores'; } else setPicking({ managing, league: id });
         }} />;
     }
     const league = leagueById(picking.league);
-    const changing = game?.league === league.id;
-    return <PickTeam league={league} current={changing ? game.followed : undefined}
-      back={() => setPicking(changing ? null : 'league')}
+    const changing = same(league.id);
+    return <PickTeam league={league} managing={managing} current={changing ? game!.followed : undefined}
+      back={() => setPicking(changing ? null : { managing })}
       pick={(id) => {
-        if (changing) { setGame({ ...game, followed: id }); setPicking(null); return; }
-        openGame(newGame(league, id));
-        location.hash = 'scores';
+        if (changing && !managing) { setGame({ ...game!, followed: id }); setPicking(null); return; }
+        openGame(newGame(league, id, undefined, managing));
+        location.hash = managing ? 'team' : 'scores';
         navigator.storage?.persist?.().catch(() => {});
       }} />;
   }
@@ -100,12 +102,15 @@ function App() {
           skip={() => { setRound(game.round); setPlaying(false); setGame(skipRound(game)); }}
           resume={() => { setRound(game.round); setPlaying(true); }}
           watch={(home) => { setMatch({ round, home }); location.hash = 'match'; }}
+          team={() => go('team')}
           startNext={() => { setGame(nextSeason(game, league)); setRound(0); }} />}
         {tab === 'table' && <Table game={game} open={setClub} />}
-        {tab === 'team' && <MyTeam game={game} squad={() => setClub(game.followed)} change={() => setPicking({ league: game.league })} open={(r) => { setRound(r); go('scores'); }} />}
-        {tab === 'more' && <More game={game} change={() => setPicking('league')} reset={() => { setPlaying(false); setGame(newGame(league, game.followed)); setRound(0); go('scores'); }} />}
+        {tab === 'team' && <MyTeam key={`${game.league}${!!game.manage}`} game={game} squad={() => setClub(game.followed)} change={() => setPicking({ managing: false, league: game.league })}
+          pick={(eleven) => setGame((g) => (g?.manage && g.live === null ? { ...g, manage: { ...g.manage, eleven } } : g))} open={(r) => { setRound(r); go('scores'); }} />}
+        {tab === 'more' && <More game={game} change={() => setPicking({ managing: !!game.manage })} swap={() => setPicking({ managing: !game.manage })}
+          reset={() => { setPlaying(false); if (game.manage) { setPicking({ managing: true, league: game.league }); return; } setGame(newGame(league, game.followed)); setRound(0); go('scores'); }} />}
       </main>
-      {club && <Club game={game} id={club} close={() => setClub(null)} follow={() => setGame({ ...game, followed: club })} />}
+      {club && <Club game={game} id={club} close={() => setClub(null)} follow={game.manage ? undefined : () => setGame({ ...game, followed: club })} />}
       <nav className="border-t border-base-300 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-2xl justify-around p-1.5">
           {TABS.map(([id, label]) => (

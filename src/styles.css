@@ -56,3 +56,6 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; user
 .full-time { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%); padding-block: 1.5cqw; text-align: center; background: linear-gradient(90deg, #0a2269, #1238b4 50%, #0a2269); border-block: 0.6cqw solid #fff; animation: sweep 0.55s cubic-bezier(0.2, 0.8, 0.3, 1); }
 .full-time span { display: inline-block; font-size: 10cqw; line-height: 1; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; -webkit-text-stroke: 0.9cqw #e3131b; paint-order: stroke fill; animation: stamp 0.45s 0.4s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .full-time, .full-time span { animation: none; } }
+
+/* The pitch on the team picking screen. */
+.grass { background: repeating-linear-gradient(#2f8f46 0 3.5rem, #2a8340 3.5rem 7rem); }

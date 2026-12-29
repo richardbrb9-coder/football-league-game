@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { CUPS, STAGES } from '../engine/europe';
 import { aggregate, cupWinner, firstLeg, Game, Goal, Match, matchday, table, tieWinner, view, View } from '../engine/season';
+import { sheet, verdict } from '../engine/manage';
 import { player } from '../engine/squads';
 import { clubs, leagueOf } from '../store';
+import { reasons } from './Eleven';
 import { Badge, dayMonth, Heading, LeagueBadge, Score, weekday } from './bits';
 
 /** Goalscorers seen so far, grouped by player. */
@@ -65,14 +67,15 @@ function Tie({ game, round, m }: { game: Game; round: number; m: Match }) {
 
 const byTime = (a: Match, b: Match) => (a.date + a.time).localeCompare(b.date + b.time);
 
-export function Scores({ game, round, playing, play, skip, resume, startNext, watch }:
-  { game: Game; round: number; playing: boolean; play: () => void; skip: () => void; resume: () => void; startNext: () => void; watch: (home: string) => void }) {
+export function Scores({ game, round, playing, play, skip, resume, startNext, watch, team }:
+  { game: Game; round: number; playing: boolean; play: () => void; skip: () => void; resume: () => void; startNext: () => void; watch: (home: string) => void; /** opens the team picking screen */ team: () => void }) {
   const league = leagueOf(game);
   const matches = game.rounds[round];
   const stage = game.stages?.[round];
   const mine = matches.find((m) => m.home === game.followed || m.away === game.followed);
   const over = game.round >= game.rounds.length;
   const champion = over ? table(game, league)[0] : null;
+  const picked = !game.manage || !mine ? null : mine.sheet ?? (round === game.round ? sheet(game) : null);
   const away = game.stages?.[game.round] && !game.rounds[game.round].some((m) => m.home === game.followed || m.away === game.followed);
   return (
     <>
@@ -97,10 +100,12 @@ export function Scores({ game, round, playing, play, skip, resume, startNext, wa
             ) : <p className="flex-1 text-center text-lg sm:text-left">{matches.length ? `${clubs.get(game.followed)!.short} aren't playing in this round.` : 'The teams for this round are not known yet.'}</p>}
             <div className="flex w-full flex-col gap-2 sm:w-60">
               <PlayButton {...{ game, playing, play, resume }} />
+              {game.manage && game.live === null && !away && <button className="btn h-12 border-white bg-transparent text-lg text-white" onClick={team}>Pick your team</button>}
               {away && game.live === null && <button className="btn border-white bg-transparent text-white" onClick={skip}>Skip to the results</button>}
             </div>
           </div>
         )}
+        {picked && !champion && <p className="mx-auto max-w-5xl pt-3 text-center text-lg sm:text-left">Your team: <b>{verdict(picked.edge).toLowerCase()}</b>{reasons(picked) && ` (${reasons(picked)})`}</p>}
       </section>
       <section className="mx-auto max-w-5xl px-2 pb-6 sm:px-4">
         {round <= game.round && !over && <p className="pt-3 text-center text-base">Tap a match to see the line-ups and watch it</p>}

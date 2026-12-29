@@ -6,13 +6,17 @@ https://richardbrb9-coder.github.io/football-league-game/
 
 To install it on an Android tablet, open the link in Chrome, tap the three-dot menu, then "Add to Home screen" or "Install app".
 
-A simulated football league game for tablets, for family use only. Pick a league, follow a team from August to May, simulate each round in 16 seconds, and carry on season after season. The leagues are the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Eredivisie, and the best clubs also play in the Champions League and Europa League. Each league keeps its own saved game. Installs from the browser and works offline. The game is saved on the device.
+A simulated football league game for tablets, for family use only. Pick a league, follow a team from August to May, simulate each round in 16 seconds, and carry on season after season. The leagues are the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Eredivisie, and the best clubs also play in the Champions League and Europa League. Each league keeps its own saved game.
+
+You can also manage a club: pick the eleven players for every match, using stars for ability and a bar for energy. Tired players and players out of position make the team weaker, and the team you pick changes the results. "Pick for me" lets an assistant choose. Managing has its own saved game in each league, so a followed season is never touched.
+
+Installs from the browser and works offline. The game is saved on the device.
 
 - `npm run dev` starts it locally
 - `npm test` checks the fixtures, calendar and results
-- `npm run build` then `node scripts/check.mjs`, `node scripts/check-watch.mjs` and `node scripts/check-phone.mjs` play the built game in Chrome at tablet and phone sizes
+- `npm run build` then `node scripts/check.mjs`, `node scripts/check-watch.mjs`, `node scripts/check-phone.mjs` and `node scripts/check-manage.mjs` play the built game in Chrome at tablet and phone sizes
 
-The Premier League is in `src/engine/clubs.ts`, the other leagues and the visiting European clubs in `src/engine/clubs-europe.ts`, and the European competitions in `src/engine/europe.ts`. Pushing to `main` publishes to GitHub Pages.
+How much team picking matters is set by `TUNE` in `src/engine/manage.ts`, and `src/engine/manage.test.ts` plays whole seasons to check it. The Premier League is in `src/engine/clubs.ts`, the other leagues and the visiting European clubs in `src/engine/clubs-europe.ts`, and the European competitions in `src/engine/europe.ts`. Pushing to `main` publishes to GitHub Pages.
 
 ## Updating squads
 

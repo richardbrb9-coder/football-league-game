@@ -7,7 +7,7 @@ import { Badge } from './bits';
 const GROUPS: [Position, string][] = [['GK', 'Goalkeepers'], ['DF', 'Defenders'], ['MF', 'Midfielders'], ['FW', 'Forwards']];
 
 /** Pop-up with a club's manager, ground and squad. */
-export function Club({ game, id, close, follow }: { game: Game; id: string; close: () => void; follow: () => void }) {
+export function Club({ game, id, close, follow }: { game: Game; id: string; close: () => void; /** left out while managing, when the club cannot be changed */ follow?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   const club = clubs.get(id)!;
@@ -20,11 +20,11 @@ export function Club({ game, id, close, follow }: { game: Game; id: string; clos
           <Badge id={id} size={52} />
           <div className="min-w-0 flex-1">
             <h2 className="text-xl leading-tight font-semibold sm:text-3xl">{club.name}</h2>
-            <p className="text-sm opacity-90 sm:text-lg">Manager: {club.manager}</p>
+            <p className="text-sm opacity-90 sm:text-lg">Manager: {game.manage && id === game.followed ? 'You' : club.manager}</p>
             <p className="text-sm opacity-90 sm:text-lg">{club.ground}{game.round > 0 && place > 0 && `, position ${place}`}</p>
           </div>
           <div className="flex flex-col gap-2">
-            {id !== game.followed && place > 0 && <button className="btn btn-accent" onClick={() => { follow(); ref.current?.close(); }}>Follow</button>}
+            {follow && id !== game.followed && place > 0 && <button className="btn btn-accent" onClick={() => { follow(); ref.current?.close(); }}>Follow</button>}
             <form method="dialog"><button className="btn w-full border-white bg-transparent text-white">Close</button></form>
           </div>
         </header>
