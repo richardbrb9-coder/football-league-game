@@ -1,6 +1,7 @@
 import { seasonDays } from './calendar';
 import { ALL_CLUBS, countryOf, EUROPEAN_CLUBS, League, LEAGUES, levelOf } from './leagues';
 import { BRACKET, Cup, CUP_SIZE, FINAL_GROUNDS, FIRST_ENTRANTS, leaguePhase, PLACES, ROUTE, Stage } from './europe';
+import { asLineUp, Manage, Sheet, sheet, startManaging, tire } from './manage';
 import { doubleRoundRobin } from './fixtures';
 import { normal, poisson, rng, Rng } from './rng';
 import { highlights, playback, secondsAt, WATCH_SECONDS } from './watch';
@@ -15,6 +16,8 @@ export interface Match {
   ground?: string;
   /** penalty shoot-out score, when one settled the tie */
   pens?: [home: number, away: number];
+  /** the managed club's team, once it has kicked off */
+  sheet?: Sheet;
 }
 export interface Champion { season: number; club: string; points: number; /** European winners */ cl?: string; el?: string }
 export interface Game {
@@ -38,6 +41,8 @@ export interface Game {
   stages?: (Stage | null)[];
   /** the clubs in each European competition this season */
   cups?: Record<Cup, string[]>;
+  /** only when the player manages the club they follow */
+  manage?: Manage;
 }
 
 const names = new Map(ALL_CLUBS.map((c) => [c.id, c.name]));
@@ -87,10 +92,11 @@ const startLevels = () => ({
   ...startingRatings(Object.fromEntries(LEAGUES[0].clubs.map((c) => [c.id, c.touch]))),
 });
 
-export function newGame(league: League, followed: string, seed = newSeed()): Game {
+export function newGame(league: League, followed: string, seed = newSeed(), managing = false): Game {
+  const season = buildSeason(league, FIRST_ENTRANTS, 2026, rng(seed));
   return {
     version: 1, league: league.id, season: 1, year: 2026, seed, followed, ratings: startLevels(),
-    ...buildSeason(league, FIRST_ENTRANTS, 2026, rng(seed)), round: 0, live: null, history: [],
+    ...season, round: 0, live: null, history: [], ...(managing && { manage: startManaging(followed, season.rounds) }),
   };
 }
 
@@ -107,9 +113,10 @@ export function nextSeason(game: Game, league: League, seed = newSeed()): Game {
     const next = usual + (last[id] - usual) * 0.88 + normal(r) * 0.2;
     return [id, Math.max(usual - 0.95, Math.min(usual + 0.95, next))];
   }));
+  const season = buildSeason(league, cups, game.year + 1, r);
   return {
     ...game, seed, ratings, season: game.season + 1, year: game.year + 1, round: 0, live: null, watched: undefined,
-    ...buildSeason(league, cups, game.year + 1, r),
+    ...season, ...(game.manage && { manage: startManaging(game.followed, season.rounds, game.manage.eleven) }),
     history: [...game.history, { season: game.season, club: order[0].club, points: order[0].points, ...holders }],
   };
 }
@@ -155,10 +162,11 @@ function form(game: Game): Record<string, number> {
   return Object.fromEntries(Object.keys(game.ratings).sort().map((id) => [id, normal(r) * 0.14]));
 }
 
-/** Line-ups for a match. Worked out from the season's seed, so they never need saving. */
+/** Line-ups for a match. Worked out from the season's seed, so they never need saving, except for a managed club's. */
 export function lineUps(game: Game, round: number, m: Match): { home: LineUp; away: LineUp } {
   const seed = (id: string) => game.seed + round * 7919 + [...id].reduce((n, ch) => n * 31 + ch.charCodeAt(0), 7);
-  return { home: lineUp(m.home, seed(m.home)), away: lineUp(m.away, seed(m.away)) };
+  const line = (id: string) => (game.manage && id === game.followed ? asLineUp(id, m.sheet ?? sheet(game)) : lineUp(id, seed(id)));
+  return { home: line(m.home), away: line(m.away) };
 }
 
 /** Goals each side should expect, given how much stronger the home side is. */
@@ -185,8 +193,10 @@ export function kickOff(game: Game): Game {
   if (game.live !== null || game.round >= game.rounds.length) return game;
   const r = rng(game.seed + 7919 * (game.round + 1));
   const f = form(game);
-  const strength = (id: string) => game.ratings[id] + f[id];
-  const rounds = game.rounds.map((ms, i) => (i === game.round ? ms.map((m) => {
+  const picked = game.manage && sheet(game);
+  const strength = (id: string) => game.ratings[id] + f[id] + (picked && id === game.followed ? picked.edge : 0);
+  const rounds = game.rounds.map((ms, i) => (i === game.round ? ms.map((fixture) => {
+    const m = picked && [fixture.home, fixture.away].includes(game.followed) ? { ...fixture, sheet: picked } : fixture;
     const played = playMatch(m, lineUps(game, i, m), game.seed, strength, r);
     const [h, a] = aggregate(game, i, played);
     // No extra time: a tie that is still level goes straight to penalties.
@@ -283,7 +293,7 @@ export const skipRound = (game: Game): Game => tick(kickOff(game), ROUND_SECONDS
 export function tick(game: Game, seconds: number): Game {
   if (game.live === null) return game;
   const live = game.live + seconds;
-  return live >= ROUND_SECONDS ? draw({ ...game, live: null, round: game.round + 1, watched: undefined }) : { ...game, live };
+  return live >= ROUND_SECONDS ? draw({ ...game, live: null, round: game.round + 1, watched: undefined, ...(game.manage && { manage: tire(game, game.round) }) }) : { ...game, live };
 }
 
 /** Opens a game in the current round for watching: from kick-off, or from the minute it has reached. */

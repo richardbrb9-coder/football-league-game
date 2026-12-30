@@ -108,7 +108,7 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
           </dl>
         </header>
         <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3 p-3 sm:gap-8 sm:p-4"><Sheet club={h.id} line={lines.home} kit={kit.home} /><Sheet club={a.id} line={lines.away} kit={kit.away} /></div>
+          <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3 p-3 sm:gap-8 sm:p-4"><Sheet club={h.id} mine={!!game.manage && h.id === game.followed} line={lines.home} kit={kit.home} /><Sheet club={a.id} mine={!!game.manage && a.id === game.followed} line={lines.away} kit={kit.away} /></div>
         </main>
         <footer className="flex justify-center gap-3 border-t border-base-300 bg-white p-3 short:py-1.5">
           <button className="btn px-4 sm:btn-lg max-sm:h-12" onClick={close}>Back to scores</button>
@@ -171,7 +171,7 @@ export function MatchDay({ game, round, home, start, seconds, close }: {
 
 const lightish = (hex: string) => [1, 3, 5].reduce((n, i, k) => n + parseInt(hex.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0) > 150;
 
-function Sheet({ club, line, kit }: { club: string; line: LineUp; kit: string }) {
+function Sheet({ club, mine, line, kit }: { club: string; /** managed by the player */ mine: boolean; line: LineUp; kit: string }) {
   const row = (name: string, no: number, small = false) => (
     <li key={no} className={`flex items-center gap-2 border-b border-base-300/70 leading-tight sm:gap-3 ${small ? 'py-1 text-sm sm:text-base' : 'py-1.5 text-base sm:text-lg'}`}>
       <span className="grid size-7 shrink-0 place-items-center rounded-full border border-black/20 text-sm font-bold" style={{ background: kit, color: lightish(kit) ? '#111' : '#fff' }}>{no}</span>{name}
@@ -180,7 +180,7 @@ function Sheet({ club, line, kit }: { club: string; line: LineUp; kit: string })
   return (
     <section>
       <h2 className="text-lg font-semibold text-primary sm:text-xl">Starting line-up <span className="inline-block font-normal">{line.shape}</span></h2>
-      <p className="border-b border-base-300 pb-1.5 text-base sm:text-lg">Manager: {clubs.get(club)!.manager}</p>
+      <p className="border-b border-base-300 pb-1.5 text-base sm:text-lg">Manager: {mine ? 'You' : clubs.get(club)!.manager}</p>
       <ul>{line.eleven.map((p, i) => row(p.full, shirt(line, p, i + 1)))}</ul>
       <h3 className="pt-3 text-lg font-semibold text-primary">Substitutes</h3>
       <ul className="gap-x-6 lg:columns-2">{line.subs.map((p, i) => row(p.full, shirt(line, p, i + 12), true))}</ul>
